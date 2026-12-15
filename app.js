@@ -124,7 +124,8 @@
       { id: "xinjing", label: "心经", fullTitle: "般若波罗蜜多心经", subtitle: "唐 · 玄奘译", count: DATA.VERSES.filter((v) => v.sutra === "xinjing").length, isCustom: false },
       { id: "jingang", label: "金刚经", fullTitle: "金刚般若波罗蜜经", subtitle: "姚秦 · 鸠摩罗什译", count: DATA.VERSES.filter((v) => v.sutra === "jingang").length, isCustom: false },
       { id: "dizang", label: "地藏经", fullTitle: "地藏菩萨本愿经", subtitle: "唐 · 实叉难陀译", count: DATA.VERSES.filter((v) => v.sutra === "dizang").length, isCustom: false },
-      { id: "yaoshi", label: "药师经", fullTitle: "药师琉璃光如来本愿功德经", subtitle: "唐 · 玄奘译", count: DATA.VERSES.filter((v) => v.sutra === "yaoshi").length, isCustom: false }
+      { id: "yaoshi", label: "药师经", fullTitle: "药师琉璃光如来本愿功德经", subtitle: "唐 · 玄奘译", count: DATA.VERSES.filter((v) => v.sutra === "yaoshi").length, isCustom: false },
+      { id: "sirui", label: "思睿教导", fullTitle: "思睿老师教导", subtitle: "思睿老师 · 修行与处世", count: DATA.VERSES.filter((v) => v.sutra === "sirui").length, isCustom: false }
     ];
     const custom = (state.customSutras || []).map((cs) => ({
       id: cs.id,
@@ -762,8 +763,8 @@
     const list = getFeedList();
     const wrap = $("#sutraSheetContent");
     const metas = getAllSutrasMeta();
-    const builtIn = metas.filter((m) => !m.isCustom);
-    const custom = metas.filter((m) => m.isCustom);
+    const classics = metas.filter((m) => !m.isCustom && m.id !== "sirui");
+    const extraBuiltInAndCustom = metas.filter((m) => m.id === "sirui" || m.isCustom);
     const totalCount = getAllVerses().length;
 
     wrap.innerHTML = `
@@ -773,7 +774,7 @@
         <button class="sheet-text-btn accent" id="btnCloseSutraSheet" type="button">完成</button>
       </div>
       <div class="sutra-switch-grid">
-        ${builtIn
+        ${classics
           .map(
             (m) => `
           <button class="sutra-mode-btn ${state.sutraMode === m.id ? "active" : ""}" data-sutra-mode="${m.id}" type="button">${m.label} ${m.count}</button>
@@ -782,9 +783,9 @@
           .join("")}
       </div>
       ${
-        custom.length > 0
-          ? `<div class="sutra-switch-grid" style="grid-template-columns:repeat(${Math.min(3, custom.length)},1fr);margin-bottom:8px;">
-              ${custom
+        extraBuiltInAndCustom.length > 0
+          ? `<div class="sutra-switch-grid" style="grid-template-columns:repeat(${Math.min(3, extraBuiltInAndCustom.length)},1fr);margin-bottom:8px;">
+              ${extraBuiltInAndCustom
                 .map(
                   (m) => `
                 <button class="sutra-mode-btn ${state.sutraMode === m.id ? "active" : ""}" data-sutra-mode="${m.id}" type="button">${m.label} ${m.count}</button>
