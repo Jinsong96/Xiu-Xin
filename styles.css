@@ -1853,73 +1853,71 @@ html, body {
   cursor: pointer;
 }
 
-/* 选经抽屉 */
-.sutra-switch-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.sutra-mode-full {
-  width: 100%;
-  margin-bottom: 14px;
-}
-
-.sutra-mode-btn {
-  border: 0.5px solid var(--border);
-  background: var(--paper-soft);
-  color: var(--ink);
-  border-radius: 12px;
-  padding: 8px 4px;
-  text-align: center;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.sutra-mode-btn.active {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: 600;
-}
-
-.jump-list {
+/* 选经抽屉（仅展示经卷标题，极简轻盈） */
+.sutra-title-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
-.jump-row {
-  border: 0.5px solid var(--border);
+.sutra-title-row {
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-bottom: 0.5px solid var(--border);
   background: transparent;
-  border-radius: 12px;
-  padding: 10px 12px;
+  padding: 11px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   text-align: left;
   color: var(--ink);
   cursor: pointer;
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
+  transition: opacity 0.14s ease;
 }
 
-.jump-row.current {
-  border-color: rgba(166, 52, 41, 0.35);
-  background: var(--cinnabar-soft);
+.sutra-title-row:last-child {
+  border-bottom: none;
 }
 
-.jump-idx {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-muted);
-  flex-shrink: 0;
+.sutra-title-row:active {
+  opacity: 0.6;
 }
 
-.jump-txt {
+.sutra-title-row.mixed-row {
+  border-bottom: none;
+}
+
+.sutra-title-text {
   font-family: var(--font-serif);
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sutra-title-row.active .sutra-title-text {
+  font-weight: 600;
+  color: var(--cinnabar);
+}
+
+.sutra-title-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.sutra-title-check {
+  color: var(--cinnabar);
+  flex-shrink: 0;
 }
 
 /* ==================== 全屏弹层 Modals ==================== */

@@ -125,7 +125,8 @@
       { id: "jingang", label: "金刚经", fullTitle: "金刚般若波罗蜜经", subtitle: "姚秦 · 鸠摩罗什译", count: DATA.VERSES.filter((v) => v.sutra === "jingang").length, isCustom: false },
       { id: "dizang", label: "地藏经", fullTitle: "地藏菩萨本愿经", subtitle: "唐 · 实叉难陀译", count: DATA.VERSES.filter((v) => v.sutra === "dizang").length, isCustom: false },
       { id: "yaoshi", label: "药师经", fullTitle: "药师琉璃光如来本愿功德经", subtitle: "唐 · 玄奘译", count: DATA.VERSES.filter((v) => v.sutra === "yaoshi").length, isCustom: false },
-      { id: "sirui", label: "思睿教导", fullTitle: "思睿老师教导", subtitle: "思睿老师 · 修行与处世", count: DATA.VERSES.filter((v) => v.sutra === "sirui").length, isCustom: false }
+      { id: "sirui", label: "思睿教导", fullTitle: "思睿老师教导", subtitle: "思睿老师 · 修行与处世", count: DATA.VERSES.filter((v) => v.sutra === "sirui").length, isCustom: false },
+      { id: "daoxin", label: "道心与道场", fullTitle: "道心与道场", subtitle: "睿思斋 · 道心与红尘炼心", count: DATA.VERSES.filter((v) => v.sutra === "daoxin").length, isCustom: false }
     ];
     const custom = (state.customSutras || []).map((cs) => ({
       id: cs.id,
@@ -760,53 +761,39 @@
   }
 
   function renderSutraSheet() {
-    const list = getFeedList();
     const wrap = $("#sutraSheetContent");
     const metas = getAllSutrasMeta();
-    const classics = metas.filter((m) => !m.isCustom && m.id !== "sirui");
-    const extraBuiltInAndCustom = metas.filter((m) => m.id === "sirui" || m.isCustom);
     const totalCount = getAllVerses().length;
+    const checkSvg = `<svg class="sutra-title-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
     wrap.innerHTML = `
       <div class="sheet-top-row">
         <button class="sheet-text-btn" id="btnOpenUploadFromSutra" type="button">+ 上传</button>
         <span class="sheet-nav-title">经卷</span>
-        <button class="sheet-text-btn accent" id="btnCloseSutraSheet" type="button">完成</button>
+        <button class="sheet-text-btn accent" id="btnCloseSutraSheet" type="button">关闭</button>
       </div>
-      <div class="sutra-switch-grid">
-        ${classics
-          .map(
-            (m) => `
-          <button class="sutra-mode-btn ${state.sutraMode === m.id ? "active" : ""}" data-sutra-mode="${m.id}" type="button">${m.label} ${m.count}</button>
-        `
-          )
+      <div class="sutra-title-list">
+        ${metas
+          .map((m) => {
+            const isActive = state.sutraMode === m.id;
+            return `
+              <button class="sutra-title-row ${isActive ? "active" : ""}" data-sutra-mode="${m.id}" type="button">
+                <span class="sutra-title-text">${m.fullTitle}</span>
+                <span class="sutra-title-meta">
+                  <span>${m.count} 屏</span>
+                  ${isActive ? checkSvg : ""}
+                </span>
+              </button>
+            `;
+          })
           .join("")}
-      </div>
-      ${
-        extraBuiltInAndCustom.length > 0
-          ? `<div class="sutra-switch-grid" style="grid-template-columns:repeat(${Math.min(3, extraBuiltInAndCustom.length)},1fr);margin-bottom:8px;">
-              ${extraBuiltInAndCustom
-                .map(
-                  (m) => `
-                <button class="sutra-mode-btn ${state.sutraMode === m.id ? "active" : ""}" data-sutra-mode="${m.id}" type="button">${m.label} ${m.count}</button>
-              `
-                )
-                .join("")}
-            </div>`
-          : ""
-      }
-      <button class="sutra-mode-btn sutra-mode-full ${state.sutraMode === "mixed" ? "active" : ""}" data-sutra-mode="mixed" type="button">全部合流 · ${totalCount} 屏</button>
-      <div class="jump-list">
-        ${list
-          .map(
-            (v, idx) => `
-          <button class="jump-row ${v.id === state.currentVerseId ? "current" : ""}" data-jump-id="${v.id}" type="button">
-            <span class="jump-idx">${String(idx + 1).padStart(2, "0")}</span>
-            <span class="jump-txt">${v.text}</span>
-          </button>
-        `
-          )
-          .join("")}
+        <button class="sutra-title-row mixed-row ${state.sutraMode === "mixed" ? "active" : ""}" data-sutra-mode="mixed" type="button">
+          <span class="sutra-title-text">全部合流</span>
+          <span class="sutra-title-meta">
+            <span>${totalCount} 屏</span>
+            ${state.sutraMode === "mixed" ? checkSvg : ""}
+          </span>
+        </button>
       </div>
     `;
 
@@ -818,21 +805,16 @@
 
     wrap.querySelectorAll("[data-sutra-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.sutraMode = btn.dataset.sutraMode;
-        state.filterLikedOnly = false;
-        const nextList = getFeedList();
-        state.currentVerseId = nextList[0].id;
-        saveState();
-        renderFeed();
-        renderSutraSheet();
-      });
-    });
-
-    wrap.querySelectorAll("[data-jump-id]").forEach((row) => {
-      row.addEventListener("click", () => {
-        const id = row.dataset.jumpId;
+        const targetMode = btn.dataset.sutraMode;
+        if (state.sutraMode !== targetMode || state.filterLikedOnly) {
+          state.sutraMode = targetMode;
+          state.filterLikedOnly = false;
+          const nextList = getFeedList();
+          state.currentVerseId = nextList[0].id;
+          saveState();
+          renderFeed();
+        }
         closeSutraSheet();
-        scrollToVerseId(id, true);
       });
     });
   }
