@@ -10,11 +10,11 @@
 <body>
   <div class="desktop-stage">
     <div class="phone-scale-container" id="phoneScaleContainer">
-      <div class="iphone-frame" id="iphoneFrame">
-        <div class="iphone-screen" id="iphoneScreen">
+      <div class="iphone-frame">
+        <div class="iphone-screen">
           <!-- 状态栏 + 灵动岛 -->
           <div class="ios-statusbar">
-            <span class="status-time" id="statusTime">09:41</span>
+            <span class="status-time">09:41</span>
             <div class="dynamic-island" aria-hidden="true">
               <span class="island-cam"></span>
             </div>
@@ -39,7 +39,7 @@
           </div>
 
           <!-- 自动禅滑进度条 -->
-          <div class="autoscroll-bar" id="autoscrollBar">
+          <div class="autoscroll-bar">
             <div class="autoscroll-fill" id="autoscrollFill"></div>
           </div>
           <button class="autoscroll-pill hidden" id="autoscrollPill" type="button">
@@ -101,36 +101,30 @@
             <div class="feed-scroll" id="feedScroll"></div>
 
             <!-- 右下角极简互动栈 -->
-            <aside class="feed-actions" id="feedActions" aria-label="互动">
+            <aside class="feed-actions" aria-label="互动">
               <button class="action-btn" id="actLike" type="button" aria-label="珍藏">
-                <span class="action-icon-wrap">
-                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-                  </svg>
-                </span>
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
                 <span class="action-count" id="actLikeCount">1.2k</span>
               </button>
               <button class="action-btn" id="actComment" type="button" aria-label="感悟">
-                <span class="action-icon-wrap">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                  </svg>
-                </span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
                 <span class="action-count" id="actCommentCount">2</span>
               </button>
               <button class="action-btn" id="actShare" type="button" aria-label="日签">
-                <span class="action-icon-wrap">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="22" y1="2" x2="11" y2="13"/>
-                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                  </svg>
-                </span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"/>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
               </button>
             </aside>
           </main>
 
           <!-- ==================== TAB 2: 发现 (极简策展) ==================== -->
-          <section class="view view-discover" id="viewDiscover" aria-label="发现">
+          <section class="view" id="viewDiscover" aria-label="发现">
             <div class="subpage-scroll discover-scroll">
               <div class="discover-header">
                 <h1>发现</h1>
@@ -163,7 +157,7 @@
                 <div class="discover-sec-head first">
                   <span>此刻心境</span>
                 </div>
-                <div class="h-scroll mood-rail" id="moodRail"></div>
+                <div class="h-scroll" id="moodRail"></div>
 
                 <div class="discover-sec-head">
                   <span>随缘一读</span>
@@ -172,7 +166,7 @@
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                   </button>
                 </div>
-                <div class="h-scroll story-rail" id="storyRail"></div>
+                <div class="h-scroll" id="storyRail"></div>
 
                 <div class="discover-sec-head">
                   <span>经卷</span>
@@ -184,7 +178,7 @@
           </section>
 
           <!-- ==================== TAB 3: 修行 (Plans) ==================== -->
-          <section class="view view-plans" id="viewPlans" aria-label="修行">
+          <section class="view" id="viewPlans" aria-label="修行">
             <div class="subpage-scroll">
               <div class="page-header">
                 <h1>修行</h1>
@@ -218,13 +212,13 @@
           </section>
 
           <!-- ==================== TAB 4: 我的 (Mine) ==================== -->
-          <section class="view view-mine" id="viewMine" aria-label="我的">
+          <section class="view" id="viewMine" aria-label="我的">
             <div class="subpage-scroll">
               <div class="page-header">
                 <h1>我的</h1>
               </div>
 
-              <div class="pro-banner" id="mineProBanner">
+              <div class="pro-banner">
                 <div class="pro-banner-text">
                   <span class="pro-tag" id="mineProBadge">一念 Pro</span>
                   <strong id="mineProTitle">梵文词源 · 异译对照</strong>
@@ -255,7 +249,7 @@
           </section>
 
           <!-- ==================== 悬浮液态玻璃底栏 ==================== -->
-          <nav class="tab-bar" id="tabBar" aria-label="主导航">
+          <nav class="tab-bar" aria-label="主导航">
             <button class="tab-item active" data-tab="feed" type="button">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 3c4.97 0 9 4.03 9 9s-4.03 9-9 9-9-4.03-9-9c0-2.9 1.37-5.48 3.5-7.13"/>
@@ -318,14 +312,6 @@
             <div class="bottom-sheet" id="sutraSheet" role="dialog" aria-modal="true">
               <div class="sheet-handle"></div>
               <div id="sutraSheetContent"></div>
-            </div>
-          </div>
-
-          <!-- ==================== Bottom Sheet: 全经脉络入口 ==================== -->
-          <div class="sheet-backdrop hidden" id="fullSutraSheetBackdrop">
-            <div class="bottom-sheet" id="fullSutraSheet" role="dialog" aria-modal="true">
-              <div class="sheet-handle"></div>
-              <div id="fullSutraSheetContent"></div>
             </div>
           </div>
 

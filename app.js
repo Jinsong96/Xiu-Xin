@@ -19,7 +19,6 @@
     customComments: {},
     customSutras: [],
     customVerseNotes: {},
-    discoverFilter: "all",
     activePlanId: "plan-xinjing",
     mineSubTab: "liked",
     proUnlocked: false,
@@ -59,6 +58,8 @@
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  const escapeHtml = (str) => String(str ?? "").replace(/[&<>"']/g, (ch) => ESC_MAP[ch]);
 
   // ==================== 自建经文整合 ====================
   function getCustomVerses() {
@@ -73,8 +74,6 @@
           sutraName: cs.title,
           sutraFullName: cs.title,
           chapter: `第 ${idx + 1} 屏`,
-          indexInSutra: idx + 1,
-          cardTitle: seg.slice(0, 18) + (seg.length > 18 ? "…" : ""),
           text: seg,
           isRedLetter: idx === 0,
           moodTags: ["自建"],
@@ -119,15 +118,21 @@
     return getAllVerses().find((v) => v.id === id) || DATA.VERSES[0];
   }
 
+  const BUILTIN_SUTRA_DEFS = [
+    { id: "xinjing", label: "心经", fullTitle: "般若波罗蜜多心经", subtitle: "唐 · 玄奘译" },
+    { id: "jingang", label: "金刚经", fullTitle: "金刚般若波罗蜜经", subtitle: "姚秦 · 鸠摩罗什译" },
+    { id: "dizang", label: "地藏经", fullTitle: "地藏菩萨本愿经", subtitle: "唐 · 实叉难陀译" },
+    { id: "yaoshi", label: "药师经", fullTitle: "药师琉璃光如来本愿功德经", subtitle: "唐 · 玄奘译" },
+    { id: "sirui", label: "思睿教导", fullTitle: "思睿老师教导", subtitle: "思睿老师 · 修行与处世" },
+    { id: "daoxin", label: "道心与道场", fullTitle: "道心与道场", subtitle: "睿思斋 · 道心与红尘炼心" }
+  ];
+
   function getAllSutrasMeta() {
-    const builtIn = [
-      { id: "xinjing", label: "心经", fullTitle: "般若波罗蜜多心经", subtitle: "唐 · 玄奘译", count: DATA.VERSES.filter((v) => v.sutra === "xinjing").length, isCustom: false },
-      { id: "jingang", label: "金刚经", fullTitle: "金刚般若波罗蜜经", subtitle: "姚秦 · 鸠摩罗什译", count: DATA.VERSES.filter((v) => v.sutra === "jingang").length, isCustom: false },
-      { id: "dizang", label: "地藏经", fullTitle: "地藏菩萨本愿经", subtitle: "唐 · 实叉难陀译", count: DATA.VERSES.filter((v) => v.sutra === "dizang").length, isCustom: false },
-      { id: "yaoshi", label: "药师经", fullTitle: "药师琉璃光如来本愿功德经", subtitle: "唐 · 玄奘译", count: DATA.VERSES.filter((v) => v.sutra === "yaoshi").length, isCustom: false },
-      { id: "sirui", label: "思睿教导", fullTitle: "思睿老师教导", subtitle: "思睿老师 · 修行与处世", count: DATA.VERSES.filter((v) => v.sutra === "sirui").length, isCustom: false },
-      { id: "daoxin", label: "道心与道场", fullTitle: "道心与道场", subtitle: "睿思斋 · 道心与红尘炼心", count: DATA.VERSES.filter((v) => v.sutra === "daoxin").length, isCustom: false }
-    ];
+    const counts = {};
+    DATA.VERSES.forEach((v) => {
+      counts[v.sutra] = (counts[v.sutra] || 0) + 1;
+    });
+    const builtIn = BUILTIN_SUTRA_DEFS.map((d) => ({ ...d, count: counts[d.id] || 0, isCustom: false }));
     const custom = (state.customSutras || []).map((cs) => ({
       id: cs.id,
       label: cs.title,
@@ -155,16 +160,6 @@
     return v.chapter.split(" · ")[1] || v.chapter;
   }
 
-  function sutraDotColor(sutraKey) {
-    const map = {
-      xinjing: "#A63429",
-      jingang: "#B08446",
-      dizang: "#52627A",
-      yaoshi: "#4F6D60"
-    };
-    return map[sutraKey] || "#7D6B5D";
-  }
-
   function showToast(msg) {
     const el = $("#toast");
     el.textContent = msg;
@@ -175,28 +170,28 @@
 
   function getFeedList() {
     const all = getAllVerses();
-    let list;
-    if (state.sutraMode !== "mixed") {
-      list = all.filter((v) => v.sutra === state.sutraMode);
-      if (list.length === 0) {
-        state.sutraMode = "xinjing";
-        list = all.filter((v) => v.sutra === "xinjing");
-      }
-    } else {
-      const sutraOrder = getAllSutrasMeta().map((s) => s.id);
-      const buckets = sutraOrder.map((id) => all.filter((v) => v.sutra === id));
-      const maxLen = Math.max(0, ...buckets.map((b) => b.length));
-      list = [];
-      for (let i = 0; i < maxLen; i++) {
-        buckets.forEach((b) => {
-          if (b[i]) list.push(b[i]);
-        });
-      }
+    if (state.filterLikedOnly) {
+      const liked = all.filter((v) => state.likedIds.includes(v.id));
+      if (liked.length > 0) return liked;
+      state.filterLikedOnly = false;
+      saveState();
     }
 
-    if (state.filterLikedOnly) {
-      const filtered = list.filter((v) => state.likedIds.includes(v.id));
-      if (filtered.length > 0) return filtered;
+    if (state.sutraMode !== "mixed") {
+      const list = all.filter((v) => v.sutra === state.sutraMode);
+      if (list.length > 0) return list;
+      state.sutraMode = "xinjing";
+      return all.filter((v) => v.sutra === "xinjing");
+    }
+
+    const sutraOrder = getAllSutrasMeta().map((s) => s.id);
+    const buckets = sutraOrder.map((id) => all.filter((v) => v.sutra === id));
+    const maxLen = Math.max(0, ...buckets.map((b) => b.length));
+    const list = [];
+    for (let i = 0; i < maxLen; i++) {
+      buckets.forEach((b) => {
+        if (b[i]) list.push(b[i]);
+      });
     }
     return list;
   }
@@ -297,8 +292,8 @@
                 </svg>
                 <span class="enso-hint">轻触解经</span>
               </div>
-              <p class="verse-text ${v.isRedLetter ? "red-letter" : ""} ${isLong ? "long-verse" : ""}">${v.text}</p>
-              <div class="verse-citation">${v.sutraName} · ${shortChapter(v)}</div>
+              <p class="verse-text ${v.isRedLetter ? "red-letter" : ""} ${isLong ? "long-verse" : ""}">${escapeHtml(v.text)}</p>
+              <div class="verse-citation">${escapeHtml(v.sutraName)} · ${escapeHtml(shortChapter(v))}</div>
             </div>
             ${swipeCue}
           </article>
@@ -314,7 +309,7 @@
         const v = list[anchorIdx];
         const label = String(anchorIdx + 1).padStart(2, "0");
         const isEdge = anchorIdx === 0 || anchorIdx === list.length - 1;
-        return `<button class="ruler-tick" data-jump-idx="${anchorIdx}" data-label="${label}" data-edge="${isEdge}" type="button" aria-label="${v.sutraName} 第${anchorIdx + 1}句">${isEdge ? label : '<span class="ruler-dot"></span>'}</button>`;
+        return `<button class="ruler-tick" data-jump-idx="${anchorIdx}" data-label="${label}" data-edge="${isEdge}" type="button" aria-label="${escapeHtml(v.sutraName)} 第${anchorIdx + 1}句">${isEdge ? label : '<span class="ruler-dot"></span>'}</button>`;
       })
       .join("");
 
@@ -359,7 +354,7 @@
     saveState();
 
     const v = getVerseById(verseId);
-    const modePrefix = state.sutraMode === "mixed" ? "合流" : v.sutraName;
+    const modePrefix = state.filterLikedOnly ? "珍藏" : state.sutraMode === "mixed" ? "合流" : v.sutraName;
     $("#sutraPillLabel").textContent = `${modePrefix} ${idx + 1}/${total}`;
 
     // 将高亮状态精确吸附到最近的标尺锚点，并显示当前实时节号
@@ -412,19 +407,19 @@
   }
 
   function scrollToVerseId(id, smooth = true) {
+    if (state.activeTab !== "feed") switchTab("feed");
     let list = getFeedList();
     let idx = list.findIndex((v) => v.id === id);
     if (idx === -1) {
       const target = getVerseById(id);
       state.filterLikedOnly = false;
       state.sutraMode = target.sutra;
+      state.currentVerseId = id;
+      saveState();
       renderFeed();
-      list = getFeedList();
-      idx = list.findIndex((v) => v.id === id);
+      return;
     }
-    if (idx >= 0) {
-      scrollToVerseIndex(idx, smooth);
-    }
+    scrollToVerseIndex(idx, smooth);
   }
 
   // ==================== 点赞与书签联动 ====================
@@ -439,9 +434,12 @@
     }
     saveState();
 
-    if (state.filterLikedOnly && state.likedIds.length === 0) {
-      state.filterLikedOnly = false;
+    if (state.filterLikedOnly) {
+      if (state.likedIds.length === 0) state.filterLikedOnly = false;
+      saveState();
       renderFeed();
+      if (state.activeTab === "plans") renderPlans();
+      if (state.activeTab === "mine") renderMine();
       return;
     }
 
@@ -508,8 +506,8 @@
           <span class="sheet-top-spacer"></span>
         </div>
         <div class="sheet-verse-header">
-          <h3>${v.sutraName} · ${shortChapter(v)}</h3>
-          <p class="sheet-quote-clamp">“${v.text}”</p>
+          <h3>${escapeHtml(v.sutraName)} · ${escapeHtml(shortChapter(v))}</h3>
+          <p class="sheet-quote-clamp">“${escapeHtml(v.text)}”</p>
         </div>
 
         <div class="sheet-menu-group">
@@ -639,12 +637,12 @@
           <div class="study-detail-body">
             <div class="editorial-sec first">
               <div class="ed-label">原文</div>
-              <p class="ed-body serif">${v.text}</p>
+              <p class="ed-body serif">${escapeHtml(v.text)}</p>
             </div>
             <div class="editorial-sec">
               <div class="ed-label">写下我的批注</div>
               <div class="custom-note-form">
-                <textarea id="customNoteInput" placeholder="记录你对这句自建经文的理解、翻译或感想…">${currentNote}</textarea>
+                <textarea id="customNoteInput" placeholder="记录你对这句自建经文的理解、翻译或感想…">${escapeHtml(currentNote)}</textarea>
                 <button class="black-cta-btn" id="btnSaveCustomNote" type="button" style="height:40px;font-size:13.5px;">保存批注</button>
               </div>
             </div>
@@ -672,16 +670,16 @@
       bodyHtml = `
         <div class="study-detail-body">
           <div class="sanskrit-monograph">
-            <div class="sanskrit-devanagari">${v.sanskrit.term}</div>
-            <div class="sanskrit-roman">${v.sanskrit.roman}</div>
+            <div class="sanskrit-devanagari">${escapeHtml(v.sanskrit.term)}</div>
+            <div class="sanskrit-roman">${escapeHtml(v.sanskrit.roman)}</div>
           </div>
           <div class="editorial-sec">
             <div class="ed-label">${v.isCustom ? "简介" : "词根"}</div>
-            <p class="ed-body">${v.sanskrit.literal}</p>
+            <p class="ed-body">${escapeHtml(v.sanskrit.literal)}</p>
           </div>
           <div class="editorial-sec">
             <div class="ed-label">${v.isCustom ? "提示" : "微意"}</div>
-            <p class="ed-body">${v.sanskrit.insight}</p>
+            <p class="ed-body">${escapeHtml(v.sanskrit.insight)}</p>
           </div>
         </div>
       `;
@@ -690,15 +688,15 @@
         <div class="study-detail-body">
           <div class="editorial-sec first">
             <div class="ed-label">义理</div>
-            <p class="ed-body">${v.deepStudy.meaning}</p>
+            <p class="ed-body">${escapeHtml(v.deepStudy.meaning)}</p>
           </div>
           <div class="editorial-sec">
             <div class="ed-label">典故</div>
-            <p class="ed-body">${v.deepStudy.history}</p>
+            <p class="ed-body">${escapeHtml(v.deepStudy.history)}</p>
           </div>
           <div class="editorial-sec ed-callout cinnabar">
             <div class="ed-label">当下</div>
-            <p class="ed-body">${v.deepStudy.applyIt}</p>
+            <p class="ed-body">${escapeHtml(v.deepStudy.applyIt)}</p>
           </div>
         </div>
       `;
@@ -708,9 +706,9 @@
           const rv = getVerseById(rid);
           return `
             <button class="editorial-related-row" data-jump-verse="${rv.id}" type="button">
-              <div class="er-content">
-                <div class="er-meta">${rv.sutraName} · ${shortChapter(rv)}</div>
-                <div class="er-text">${rv.text}</div>
+              <div>
+                <div class="er-meta">${escapeHtml(rv.sutraName)} · ${escapeHtml(shortChapter(rv))}</div>
+                <div class="er-text">${escapeHtml(rv.text)}</div>
               </div>
               ${CHEVRON_RIGHT}
             </button>
@@ -744,7 +742,6 @@
         const targetId = card.dataset.jumpVerse;
         closeStudySheet();
         closeDiscoverCard();
-        switchTab("feed");
         scrollToVerseId(targetId, true);
       });
     });
@@ -778,7 +775,7 @@
             const isActive = state.sutraMode === m.id;
             return `
               <button class="sutra-title-row ${isActive ? "active" : ""}" data-sutra-mode="${m.id}" type="button">
-                <span class="sutra-title-text">${m.fullTitle}</span>
+                <span class="sutra-title-text">${escapeHtml(m.fullTitle)}</span>
                 <span class="sutra-title-meta">
                   <span>${m.count} 屏</span>
                   ${isActive ? checkSvg : ""}
@@ -817,47 +814,6 @@
         closeSutraSheet();
       });
     });
-  }
-
-  // ==================== 发现页 · 全经脉络选择抽屉 ====================
-  function openFullSutraSheet() {
-    const metas = getAllSutrasMeta();
-    $("#fullSutraSheetContent").innerHTML = `
-      <div class="sheet-top-row">
-        <button class="sheet-text-btn" id="btnOpenUploadFromFullSutra" type="button">+ 上传</button>
-        <span class="sheet-nav-title">全经脉络</span>
-        <button class="sheet-text-btn accent" id="btnCloseFullSutraSheet" type="button">关闭</button>
-      </div>
-      <div class="entry-cards">
-        ${metas
-          .map(
-            (m) => `
-          <button class="entry-row-card" data-full-ctx="${m.id}" type="button">
-            <div>
-              <strong>${m.fullTitle}</strong>
-              <span>${m.subtitle} · ${m.count} 屏</span>
-            </div>
-            ${CHEVRON_RIGHT}
-          </button>
-        `
-          )
-          .join("")}
-      </div>
-    `;
-    $("#fullSutraSheetBackdrop").classList.remove("hidden");
-    $("#btnCloseFullSutraSheet").addEventListener("click", () => $("#fullSutraSheetBackdrop").classList.add("hidden"));
-    $("#btnOpenUploadFromFullSutra").addEventListener("click", () => {
-      $("#fullSutraSheetBackdrop").classList.add("hidden");
-      openUploadModal();
-    });
-    $("#fullSutraSheetContent")
-      .querySelectorAll("[data-full-ctx]")
-      .forEach((btn) => {
-        btn.addEventListener("click", () => {
-          $("#fullSutraSheetBackdrop").classList.add("hidden");
-          openContextModal(btn.dataset.fullCtx, state.currentVerseId);
-        });
-      });
   }
 
   // ==================== 自定义经文上传 Modal ====================
@@ -909,7 +865,7 @@
     }
     sampleWrap.innerHTML = segments
       .slice(0, 2)
-      .map((seg, i) => `<div class="up-sample-item">${String(i + 1).padStart(2, "0")} · ${seg}</div>`)
+      .map((seg, i) => `<div class="up-sample-item">${String(i + 1).padStart(2, "0")} · ${escapeHtml(seg)}</div>`)
       .join("");
   }
 
@@ -960,7 +916,6 @@
     closeUploadModal();
     switchTab("feed");
     renderFeed();
-    if (state.activeTab === "discover") renderDiscover();
     showToast(`已收录《${title}》${segments.length} 屏`);
   }
 
@@ -985,7 +940,7 @@
         <span class="sheet-nav-title">感悟 · ${comments.length}</span>
         <button class="sheet-text-btn" id="btnCloseCommentSheet" type="button">关闭</button>
       </div>
-      <p class="sheet-quote-sub">“${v.text}”</p>
+      <p class="sheet-quote-sub">“${escapeHtml(v.text)}”</p>
       <div class="comment-list">
         ${
           comments.length > 0
@@ -993,8 +948,8 @@
                 .map(
                   (c) => `
                 <div class="comment-item">
-                  <div class="comment-meta"><strong>${c.user}</strong><span>${c.time}</span></div>
-                  <p>${c.text}</p>
+                  <div class="comment-meta"><strong>${escapeHtml(c.user)}</strong><span>${escapeHtml(c.time)}</span></div>
+                  <p>${escapeHtml(c.text)}</p>
                 </div>
               `
                 )
@@ -1056,13 +1011,13 @@
     const body = $("#contextModalBody");
 
     body.innerHTML = `
-      <div class="context-sub">${full.subtitle}</div>
+      <div class="context-sub">${escapeHtml(full.subtitle)}</div>
       ${full.segments
         .map(
           (seg) => `
         <div class="context-segment ${seg.id === highlightId ? "highlight" : ""}" data-ctx-id="${seg.id}">
-          ${seg.prefix ? `<span class="context-prefix">${seg.prefix}</span>` : ""}
-          <span>${seg.text}</span>
+          ${seg.prefix ? `<span class="context-prefix">${escapeHtml(seg.prefix)}</span>` : ""}
+          <span>${escapeHtml(seg.text)}</span>
         </div>
       `
         )
@@ -1080,7 +1035,6 @@
         const targetId = el.dataset.ctxId;
         $("#contextModalBackdrop").classList.add("hidden");
         closeDiscoverCard();
-        switchTab("feed");
         scrollToVerseId(targetId, true);
       });
     });
@@ -1098,10 +1052,10 @@
       <div class="ls-clock">09:41</div>
       <div class="ls-widget-card">
         <div class="ls-widget-head">
-          <span>一念 · ${v.sutraName}</span>
-          <span>${shortChapter(v)}</span>
+          <span>一念 · ${escapeHtml(v.sutraName)}</span>
+          <span>${escapeHtml(shortChapter(v))}</span>
         </div>
-        <div class="ls-widget-verse">“${v.text}”</div>
+        <div class="ls-widget-verse">“${escapeHtml(v.text)}”</div>
       </div>
       <p class="ls-caption">抬手点亮屏幕，先见一念清净</p>
     `;
@@ -1129,9 +1083,9 @@
             <path d="M74 26C62 14 40 13 26 26C12 39 12 62 25 75C38 88 61 88 75 74C86 63 87 43 77 32" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/>
           </svg>
         </div>
-        <div class="poster-quote">${v.text}</div>
+        <div class="poster-quote">${escapeHtml(v.text)}</div>
         <div class="poster-foot">
-          <span>${v.sutraFullName} · ${shortChapter(v)}</span>
+          <span>${escapeHtml(v.sutraFullName)} · ${escapeHtml(shortChapter(v))}</span>
           <span>一念</span>
         </div>
       </div>
@@ -1327,20 +1281,6 @@
   }
 
   // ==================== TAB 2: 发现 (极简策展) ====================
-  function jumpFromDiscoverToFeed(verseId) {
-    const target = getVerseById(verseId);
-    const currentList = getFeedList();
-    const inCurrent = currentList.some((item) => item.id === verseId);
-    state.filterLikedOnly = false;
-    if (!inCurrent) {
-      state.sutraMode = target.sutra;
-    }
-    state.currentVerseId = verseId;
-    saveState();
-    switchTab("feed");
-    renderFeed();
-  }
-
   function renderDiscover() {
     $("#moodRail").innerHTML = DATA.MOOD_TOPICS.map(
       (m) => `
@@ -1366,8 +1306,8 @@
         (m) => `
       <button class="sutra-index-row" data-discover-sutra="${m.id}" type="button">
         <div class="sutra-row-main">
-          <strong>${m.fullTitle}</strong>
-          <span>${m.subtitle}</span>
+          <strong>${escapeHtml(m.fullTitle)}</strong>
+          <span>${escapeHtml(m.subtitle)}</span>
         </div>
         <div class="sutra-row-right">
           <span>${m.count} 屏</span>
@@ -1425,7 +1365,7 @@
     resWrap.classList.remove("hidden");
 
     const matches = getAllVerses().filter((v) => {
-      const hay = `${v.sutraName} ${v.chapter} ${v.cardTitle || ""} ${v.text} ${v.plain.literal} ${v.plain.takeaway} ${(v.moodTags || []).join(" ")} ${v.didYouKnow}`.toLowerCase();
+      const hay = `${v.sutraName} ${v.chapter} ${v.text} ${v.plain.literal} ${v.plain.takeaway} ${(v.moodTags || []).join(" ")} ${v.didYouKnow}`.toLowerCase();
       return hay.includes(q);
     });
 
@@ -1441,8 +1381,8 @@
         (v) => `
       <button class="sutra-index-row" data-search-vid="${v.id}" type="button">
         <div class="sutra-row-main">
-          <div class="search-row-meta">${v.sutraName} · ${shortChapter(v)}</div>
-          <div class="search-row-quote">${v.text}</div>
+          <div class="search-row-meta">${escapeHtml(v.sutraName)} · ${escapeHtml(shortChapter(v))}</div>
+          <div class="search-row-quote">${escapeHtml(v.text)}</div>
         </div>
         ${CHEVRON_RIGHT}
       </button>
@@ -1452,7 +1392,7 @@
 
     listEl.querySelectorAll("[data-search-vid]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        jumpFromDiscoverToFeed(btn.dataset.searchVid);
+        scrollToVerseId(btn.dataset.searchVid, false);
       });
     });
   }
@@ -1487,17 +1427,17 @@
     const isBookmarked = state.bookmarkedIds.includes(v.id);
 
     $("#discoverDetailCard").innerHTML = `
-      <span class="dd-tag">${v.moodTags[0] || "般若"}</span>
-      <h2 class="dd-title">${v.sutraName}</h2>
-      <div class="dd-sub">${shortChapter(v)}</div>
-      <p class="dd-quote">“${v.text}”</p>
+      <span class="dd-tag">${escapeHtml(v.moodTags[0] || "般若")}</span>
+      <h2 class="dd-title">${escapeHtml(v.sutraName)}</h2>
+      <div class="dd-sub">${escapeHtml(shortChapter(v))}</div>
+      <p class="dd-quote">“${escapeHtml(v.text)}”</p>
 
       <div class="dd-section-label">${v.isCustom ? "简介" : "本义"}</div>
-      <p class="dd-meaning">${v.deepStudy.meaning}</p>
+      <p class="dd-meaning">${escapeHtml(v.deepStudy.meaning)}</p>
 
       <div class="did-you-know-box">
         <div class="dyk-title">${v.isCustom ? "出处" : "典故"}</div>
-        <p>${v.didYouKnow}</p>
+        <p>${escapeHtml(v.didYouKnow)}</p>
       </div>
 
       ${
@@ -1586,9 +1526,10 @@
     $("#btnContinuePlan").addEventListener("click", () => {
       state.sutraMode = activePlan.sutra;
       state.filterLikedOnly = false;
-      renderFeed();
+      state.currentVerseId = activePlan.startVerseId;
+      saveState();
       switchTab("feed");
-      scrollToVerseId(activePlan.startVerseId, true);
+      renderFeed();
     });
 
     $("#plansList").innerHTML = DATA.READING_PLANS.map(
@@ -1643,8 +1584,8 @@
           (cs) => `
           <div class="mine-custom-row">
             <button class="mine-custom-info" data-open-custom="${cs.id}" type="button">
-              <strong>${cs.title}</strong>
-              <span>${cs.author ? cs.author + " · " : ""}${cs.segments.length} 屏</span>
+              <strong>${escapeHtml(cs.title)}</strong>
+              <span>${cs.author ? escapeHtml(cs.author) + " · " : ""}${cs.segments.length} 屏</span>
             </button>
             <button class="mine-del-btn" data-del-custom="${cs.id}" type="button">删除</button>
           </div>
@@ -1667,8 +1608,21 @@
       customWrap.querySelectorAll("[data-del-custom]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const cid = btn.dataset.delCustom;
+          const prefix = `${cid}-`;
           state.customSutras = state.customSutras.filter((c) => c.id !== cid);
-          if (state.sutraMode === cid) {
+          state.likedIds = state.likedIds.filter((id) => !id.startsWith(prefix));
+          state.bookmarkedIds = state.bookmarkedIds.filter((id) => !id.startsWith(prefix));
+          state.readIds = state.readIds.filter((id) => !id.startsWith(prefix));
+          Object.keys(state.customComments || {}).forEach((k) => {
+            if (k.startsWith(prefix)) delete state.customComments[k];
+          });
+          Object.keys(state.customVerseNotes || {}).forEach((k) => {
+            if (k.startsWith(prefix)) delete state.customVerseNotes[k];
+          });
+          if (state.filterLikedOnly && state.likedIds.length === 0) {
+            state.filterLikedOnly = false;
+          }
+          if (state.sutraMode === cid || state.currentVerseId.startsWith(prefix)) {
             state.sutraMode = "xinjing";
             state.currentVerseId = "xj-1";
           }
@@ -1700,11 +1654,11 @@
         const v = getVerseById(id);
         const myNotes = state.customComments[id] || [];
         const noteHtml =
-          myNotes.length > 0 ? `<div class="mv-note">${myNotes[0].text}</div>` : "";
+          myNotes.length > 0 ? `<div class="mv-note">${escapeHtml(myNotes[0].text)}</div>` : "";
         return `
           <button class="mine-verse-card" data-mine-jump="${v.id}" type="button">
-            <div class="mv-meta"><span>${v.sutraName} · ${shortChapter(v)}</span>${CHEVRON_RIGHT}</div>
-            <div class="mv-text">${v.text}</div>
+            <div class="mv-meta"><span>${escapeHtml(v.sutraName)} · ${escapeHtml(shortChapter(v))}</span>${CHEVRON_RIGHT}</div>
+            <div class="mv-text">${escapeHtml(v.text)}</div>
             ${noteHtml}
           </button>
         `;
@@ -1713,8 +1667,7 @@
 
     listEl.querySelectorAll("[data-mine-jump]").forEach((card) => {
       card.addEventListener("click", () => {
-        switchTab("feed");
-        scrollToVerseId(card.dataset.mineJump, true);
+        scrollToVerseId(card.dataset.mineJump, false);
       });
     });
   }
@@ -1887,18 +1840,22 @@
     });
     $("#btnMineToggleTheme").addEventListener("click", toggleTheme);
 
-    // Sheets / Modals 背景遮罩关闭
-    $("#studySheetBackdrop").addEventListener("click", (e) => {
-      if (e.target === $("#studySheetBackdrop")) closeStudySheet();
-    });
-    $("#sutraSheetBackdrop").addEventListener("click", (e) => {
-      if (e.target === $("#sutraSheetBackdrop")) closeSutraSheet();
-    });
-    $("#fullSutraSheetBackdrop").addEventListener("click", (e) => {
-      if (e.target === $("#fullSutraSheetBackdrop")) $("#fullSutraSheetBackdrop").classList.add("hidden");
-    });
-    $("#commentSheetBackdrop").addEventListener("click", (e) => {
-      if (e.target === $("#commentSheetBackdrop")) closeCommentSheet();
+    // Sheets / Modals 统一遮罩关闭与键盘守卫
+    const overlayBackdrops = [
+      { id: "#paywallModalBackdrop", close: () => $("#paywallModalBackdrop").classList.add("hidden") },
+      { id: "#snapshotModalBackdrop", close: () => $("#snapshotModalBackdrop").classList.add("hidden") },
+      { id: "#widgetModalBackdrop", close: () => $("#widgetModalBackdrop").classList.add("hidden") },
+      { id: "#contextModalBackdrop", close: () => $("#contextModalBackdrop").classList.add("hidden") },
+      { id: "#uploadModalBackdrop", close: closeUploadModal },
+      { id: "#commentSheetBackdrop", close: closeCommentSheet },
+      { id: "#sutraSheetBackdrop", close: closeSutraSheet },
+      { id: "#studySheetBackdrop", close: closeStudySheet }
+    ];
+
+    overlayBackdrops.forEach(({ id, close }) => {
+      $(id).addEventListener("click", (e) => {
+        if (e.target === $(id)) close();
+      });
     });
     $("#btnCloseContextModal").addEventListener("click", () => $("#contextModalBackdrop").classList.add("hidden"));
     $("#btnCloseWidgetModal").addEventListener("click", () => $("#widgetModalBackdrop").classList.add("hidden"));
@@ -1906,16 +1863,24 @@
     $("#btnClosePaywall").addEventListener("click", () => $("#paywallModalBackdrop").classList.add("hidden"));
 
     window.addEventListener("keydown", (e) => {
-      if (
-        state.activeTab !== "feed" ||
-        !$("#onboardingOverlay").classList.contains("hidden") ||
-        !$("#studySheetBackdrop").classList.contains("hidden") ||
-        !$("#commentSheetBackdrop").classList.contains("hidden") ||
-        !$("#sutraSheetBackdrop").classList.contains("hidden") ||
-        !$("#uploadModalBackdrop").classList.contains("hidden")
-      ) {
+      if (e.key === "Escape") {
+        const openItem = overlayBackdrops.find(({ id }) => !$(id).classList.contains("hidden"));
+        if (openItem) {
+          openItem.close();
+          return;
+        }
+        if (!$("#discoverCardPage").classList.contains("hidden")) {
+          closeDiscoverCard();
+        }
         return;
       }
+
+      const anyOverlayOpen =
+        !$("#onboardingOverlay").classList.contains("hidden") ||
+        !$("#discoverCardPage").classList.contains("hidden") ||
+        overlayBackdrops.some(({ id }) => !$(id).classList.contains("hidden"));
+      if (state.activeTab !== "feed" || anyOverlayOpen) return;
+
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         const list = getFeedList();

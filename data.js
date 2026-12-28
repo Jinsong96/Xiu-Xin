@@ -10,7 +10,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "总纲 · 照见五蕴",
-      indexInSutra: 1,
       text: "观自在菩萨，行深般若波罗蜜多时，照见五蕴皆空，度一切苦厄。",
       isRedLetter: true,
       moodTags: ["焦虑内耗", "失眠静心"],
@@ -47,7 +46,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "空性 · 色空不二",
-      indexInSutra: 2,
       text: "舍利子，色不异空，空不异色，色即是空，空即是色，受想行识，亦复如是。",
       isRedLetter: true,
       moodTags: ["执念难放", "人际无常"],
@@ -75,7 +73,7 @@ window.DHARMA_DATA = {
       likes: 2150,
       comments: [
         { user: "知白", time: "35 分钟前", text: "水与波浪的比喻一下讲透了！既不把得失看得太死，也不躺平摆烂。" },
-        { user: "Lin", time: "3 天前", text: "以前只记住前四个字，其实“空即是色”才让人敢好好生活。" }
+        { user: "Claire", time: "3 天前", text: "以前只记住前四个字，其实“空即是色”才让人敢好好生活。" }
       ]
     },
     {
@@ -84,7 +82,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "空相 · 六不之境",
-      indexInSutra: 3,
       text: "舍利子，是诸法空相，不生不灭，不垢不净，不增不减。",
       isRedLetter: false,
       moodTags: ["焦虑内耗", "人际无常"],
@@ -121,7 +118,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "破执 · 扫除五蕴六根",
-      indexInSutra: 4,
       text: "是故空中无色，无受想行识，无眼耳鼻舌身意，无色声香味触法。",
       isRedLetter: false,
       moodTags: ["执念难放", "失眠静心"],
@@ -158,7 +154,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "因缘 · 超越无明老死",
-      indexInSutra: 5,
       text: "无眼界，乃至无意识界；无无明，亦无无明尽，乃至无老死，亦无老死尽。",
       isRedLetter: false,
       moodTags: ["焦虑内耗", "人际无常"],
@@ -195,7 +190,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "心要 · 无所得故无挂碍",
-      indexInSutra: 6,
       text: "无苦集灭道，无智亦无得。以无所得故，菩提萨埵，依般若波罗蜜多故，心无挂碍。",
       isRedLetter: true,
       moodTags: ["执念难放", "焦虑内耗"],
@@ -232,7 +226,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "安心 · 远离颠倒梦想",
-      indexInSutra: 7,
       text: "无挂碍故，无有恐怖，远离颠倒梦想，究竟涅槃。",
       isRedLetter: true,
       moodTags: ["失眠静心", "焦虑内耗"],
@@ -269,7 +262,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "印证 · 三世诸佛共径",
-      indexInSutra: 8,
       text: "三世诸佛，依般若波罗蜜多故，得阿耨多罗三藐三菩提。",
       isRedLetter: false,
       moodTags: ["执念难放"],
@@ -306,7 +298,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "礼赞 · 无等等咒",
-      indexInSutra: 9,
       text: "故知般若波罗蜜多，是大神咒，是大明咒，是无上咒，是无等等咒，能除一切苦，真实不虚。",
       isRedLetter: false,
       moodTags: ["焦虑内耗", "失眠静心"],
@@ -343,7 +334,6 @@ window.DHARMA_DATA = {
       sutraName: "心经",
       sutraFullName: "般若波罗蜜多心经",
       chapter: "真言 · 渡向彼岸之歌",
-      indexInSutra: 10,
       text: "故说般若波罗蜜多咒，即说咒曰：揭谛揭谛，波罗揭谛，波罗僧揭谛，菩提萨婆诃。",
       isRedLetter: true,
       moodTags: ["失眠静心", "身心安康"],
@@ -382,7 +372,6 @@ window.DHARMA_DATA = {
       sutraName: "金刚经",
       sutraFullName: "金刚般若波罗蜜经",
       chapter: "第五品 · 如理实见分",
-      indexInSutra: 1,
       text: "凡所有相，皆是虚妄。若见诸相非相，即见如来。",
       isRedLetter: true,
       moodTags: ["执念难放", "人际无常"],
@@ -419,7 +408,6 @@ window.DHARMA_DATA = {
       sutraName: "金刚经",
       sutraFullName: "金刚般若波罗蜜经",
       chapter: "第十品 · 庄严净土分",
-      indexInSutra: 2,
       text: "应无所住而生其心。",
       isRedLetter: true,
       moodTags: ["焦虑内耗", "执念难放"],
@@ -456,7 +444,6 @@ window.DHARMA_DATA = {
       sutraName: "金刚经",
       sutraFullName: "金刚般若波罗蜜经",
       chapter: "第三品 · 大乘正宗分",
-      indexInSutra: 3,
       text: "无我相，无人相，无众生相，无寿者相。",
       isRedLetter: true,
       moodTags: ["人际无常", "执念难放"],
@@ -493,7 +480,6 @@ window.DHARMA_DATA = {
       sutraName: "金刚经",
       sutraFullName: "金刚般若波罗蜜经",
       chapter: "第十八品 · 一体同观分",
-      indexInSutra: 4,
       text: "过去心不可得，现在心不可得，未来心不可得。",
       isRedLetter: true,
       moodTags: ["焦虑内耗", "失眠静心"],
@@ -530,7 +516,6 @@ window.DHARMA_DATA = {
       sutraName: "金刚经",
       sutraFullName: "金刚般若波罗蜜经",
       chapter: "第三十二品 · 应化非真分",
-      indexInSutra: 5,
       text: "一切有为法，如梦幻泡影，如露亦如电，应作如是观。",
       isRedLetter: true,
       moodTags: ["人际无常", "失眠静心", "执念难放"],
@@ -567,7 +552,6 @@ window.DHARMA_DATA = {
       sutraName: "金刚经",
       sutraFullName: "金刚般若波罗蜜经",
       chapter: "第二品 · 善现启请分",
-      indexInSutra: 6,
       text: "善男子、善女人，发阿耨多罗三藐三菩提心，应如是住，如是降伏其心。",
       isRedLetter: false,
       moodTags: ["焦虑内耗"],
@@ -604,7 +588,6 @@ window.DHARMA_DATA = {
       sutraName: "金刚经",
       sutraFullName: "金刚般若波罗蜜经",
       chapter: "第二十六品 · 法身非相分",
-      indexInSutra: 7,
       text: "若以色见我，以音声求我，是人行邪道，不能见如来。",
       isRedLetter: true,
       moodTags: ["执念难放", "人际无常"],
@@ -641,7 +624,6 @@ window.DHARMA_DATA = {
       sutraName: "金刚经",
       sutraFullName: "金刚般若波罗蜜经",
       chapter: "第六品 · 正信希有分",
-      indexInSutra: 8,
       text: "汝等比丘，知我说法，如筏喻者；法尚应舍，何况非法。",
       isRedLetter: false,
       moodTags: ["执念难放", "焦虑内耗"],
@@ -678,7 +660,6 @@ window.DHARMA_DATA = {
       sutraName: "金刚经",
       sutraFullName: "金刚般若波罗蜜经",
       chapter: "第二十三品 · 净心行善分",
-      indexInSutra: 9,
       text: "是法平等，无有高下，是名阿耨多罗三藐三菩提。",
       isRedLetter: false,
       moodTags: ["人际无常", "焦虑内耗"],
@@ -717,7 +698,6 @@ window.DHARMA_DATA = {
       sutraName: "地藏经",
       sutraFullName: "地藏菩萨本愿经",
       chapter: "第四品 · 阎浮众生业感品",
-      indexInSutra: 1,
       text: "若不先度罪苦，令是安乐，得至菩提，我终未愿成佛。",
       isRedLetter: true,
       moodTags: ["执念难放", "人际无常"],
@@ -754,7 +734,6 @@ window.DHARMA_DATA = {
       sutraName: "地藏经",
       sutraFullName: "地藏菩萨本愿经",
       chapter: "第一品 · 忉利天宫神通品",
-      indexInSutra: 2,
       text: "愿我尽未来劫，应有罪苦众生，广设方便，使令解脱。",
       isRedLetter: true,
       moodTags: ["人际无常", "焦虑内耗"],
@@ -791,7 +770,6 @@ window.DHARMA_DATA = {
       sutraName: "地藏经",
       sutraFullName: "地藏菩萨本愿经",
       chapter: "第四品 · 阎浮众生业感品",
-      indexInSutra: 3,
       text: "一切众生未解脱者，性识无定，恶习结业，善习结果。为善为恶，逐境而生。",
       isRedLetter: true,
       moodTags: ["焦虑内耗", "执念难放"],
@@ -828,7 +806,6 @@ window.DHARMA_DATA = {
       sutraName: "地藏经",
       sutraFullName: "地藏菩萨本愿经",
       chapter: "第七品 · 利益存亡品",
-      indexInSutra: 4,
       text: "阎浮众生，举心动念，无非是罪。脱获善利，多退初心；若遇恶缘，念念增益。",
       isRedLetter: true,
       moodTags: ["焦虑内耗", "人际无常"],
@@ -865,7 +842,6 @@ window.DHARMA_DATA = {
       sutraName: "地藏经",
       sutraFullName: "地藏菩萨本愿经",
       chapter: "第十三品 · 嘱累人天品",
-      indexInSutra: 5,
       text: "于佛法中，种少善根，一毛一尘，一沙一渧，汝以道力，拥护是人，渐修无上，勿令退失。",
       isRedLetter: true,
       moodTags: ["身心安康", "焦虑内耗"],
@@ -902,7 +878,6 @@ window.DHARMA_DATA = {
       sutraName: "地藏经",
       sutraFullName: "地藏菩萨本愿经",
       chapter: "第五品 · 地狱名号品",
-      indexInSutra: 6,
       text: "业力甚大，能敌须弥，能深巨海，能障圣道。是故众生，莫轻小恶，以为无罪。",
       isRedLetter: false,
       moodTags: ["执念难放"],
@@ -939,7 +914,6 @@ window.DHARMA_DATA = {
       sutraName: "地藏经",
       sutraFullName: "地藏菩萨本愿经",
       chapter: "第五品 · 地狱名号品",
-      indexInSutra: 7,
       text: "父子至亲，歧路各别，纵然相逢，无肯代受。",
       isRedLetter: false,
       moodTags: ["人际无常", "执念难放"],
@@ -976,7 +950,6 @@ window.DHARMA_DATA = {
       sutraName: "地藏经",
       sutraFullName: "地藏菩萨本愿经",
       chapter: "第七品 · 利益存亡品",
-      indexInSutra: 8,
       text: "七分之中，生者自获其六，死者自得其一。",
       isRedLetter: false,
       moodTags: ["人际无常", "身心安康"],
@@ -1013,7 +986,6 @@ window.DHARMA_DATA = {
       sutraName: "地藏经",
       sutraFullName: "地藏菩萨本愿经",
       chapter: "第十二品 · 见闻利益品",
-      indexInSutra: 9,
       text: "吾观地藏威神力，恒河沙劫说难尽，见闻瞻礼一念间，利益人天无量事。",
       isRedLetter: true,
       moodTags: ["失眠静心", "身心安康"],
@@ -1052,7 +1024,6 @@ window.DHARMA_DATA = {
       sutraName: "药师经",
       sutraFullName: "药师琉璃光如来本愿功德经",
       chapter: "缘起 · 净琉璃世界",
-      indexInSutra: 1,
       text: "东方去此，过十殑伽沙等佛土，有世界名净琉璃，佛号药师琉璃光如来。",
       isRedLetter: true,
       moodTags: ["身心安康", "失眠静心"],
@@ -1089,7 +1060,6 @@ window.DHARMA_DATA = {
       sutraName: "药师经",
       sutraFullName: "药师琉璃光如来本愿功德经",
       chapter: "第二大愿 · 身如琉璃",
-      indexInSutra: 2,
       text: "愿我来世得菩提时，身如琉璃，内外明彻，净无瑕秽，光明广大，功德巍巍。",
       isRedLetter: true,
       moodTags: ["身心安康", "失眠静心", "焦虑内耗"],
@@ -1117,7 +1087,7 @@ window.DHARMA_DATA = {
       likes: 4150,
       comments: [
         { user: "青瓷", time: "15 分钟前", text: "“身如琉璃，内外明彻”，八个字太美太治愈了，读一遍胸口都敞亮。" },
-        { user: "Lin", time: "昨天", text: "愿自己和家人都能身如琉璃、少病少恼、内心透彻明亮。" }
+        { user: "Maya", time: "昨天", text: "愿自己和家人都能身如琉璃、少病少恼、内心透彻明亮。" }
       ]
     },
     {
@@ -1126,7 +1096,6 @@ window.DHARMA_DATA = {
       sutraName: "药师经",
       sutraFullName: "药师琉璃光如来本愿功德经",
       chapter: "第一大愿 · 光明平等",
-      indexInSutra: 3,
       text: "自身光明，炽然照曜无量无数无边世界，令一切有情，如我无异。",
       isRedLetter: false,
       moodTags: ["人际无常", "身心安康"],
@@ -1163,7 +1132,6 @@ window.DHARMA_DATA = {
       sutraName: "药师经",
       sutraFullName: "药师琉璃光如来本愿功德经",
       chapter: "第三大愿 · 智慧丰足",
-      indexInSutra: 4,
       text: "以无量无边智慧方便，令诸有情，皆得无尽所受用物，莫令众生有所乏少。",
       isRedLetter: false,
       moodTags: ["身心安康", "焦虑内耗"],
@@ -1200,7 +1168,6 @@ window.DHARMA_DATA = {
       sutraName: "药师经",
       sutraFullName: "药师琉璃光如来本愿功德经",
       chapter: "第七大愿 · 除病安乐",
-      indexInSutra: 5,
       text: "我之名号，一经其耳，病悉得除，身心安乐，家属资具，悉皆丰足，乃至证得无上菩提。",
       isRedLetter: true,
       moodTags: ["身心安康", "失眠静心"],
@@ -1237,7 +1204,6 @@ window.DHARMA_DATA = {
       sutraName: "药师经",
       sutraFullName: "药师琉璃光如来本愿功德经",
       chapter: "第九大愿 · 离邪归正",
-      indexInSutra: 6,
       text: "若堕种种恶见稠林，皆当引摄置于正见，渐令修习诸菩萨行。",
       isRedLetter: false,
       moodTags: ["焦虑内耗", "执念难放"],
@@ -1274,7 +1240,6 @@ window.DHARMA_DATA = {
       sutraName: "药师经",
       sutraFullName: "药师琉璃光如来本愿功德经",
       chapter: "第十一大愿 · 先饱后法",
-      indexInSutra: 7,
       text: "我当先以上妙饮食，饱足其身，后以法味，毕竟安乐而建立之。",
       isRedLetter: true,
       moodTags: ["身心安康", "人际无常"],
@@ -1311,7 +1276,6 @@ window.DHARMA_DATA = {
       sutraName: "药师经",
       sutraFullName: "药师琉璃光如来本愿功德经",
       chapter: "随愿成就 · 读诵思惟",
-      indexInSutra: 8,
       text: "读诵此经，思惟其义，演说开示，随所乐求，一切皆遂：求长寿，得长寿，求富饶，得富饶。",
       isRedLetter: true,
       moodTags: ["身心安康"],
@@ -1348,7 +1312,6 @@ window.DHARMA_DATA = {
       sutraName: "药师经",
       sutraFullName: "药师琉璃光如来本愿功德经",
       chapter: "九横开示 · 心自端正",
-      indexInSutra: 9,
       text: "又信世间邪魔外道妖孽之师妄说祸福，便生恐动，心不自正。",
       isRedLetter: false,
       moodTags: ["焦虑内耗", "失眠静心"],
@@ -1385,7 +1348,6 @@ window.DHARMA_DATA = {
     xinjing: {
       title: "般若波罗蜜多心经",
       subtitle: "唐 · 三藏法师玄奘奉诏译（完整 260 字）",
-      note: "全经共 260 字，是大乘般若部经典的核心浓缩。点击下方高亮句可跳回对应单卡。",
       segments: [
         { id: "xj-1", text: "观自在菩萨，行深般若波罗蜜多时，照见五蕴皆空，度一切苦厄。" },
         { id: "xj-2", text: "舍利子，色不异空，空不异色，色即是空，空即是色，受想行识，亦复如是。" },
@@ -1398,54 +1360,6 @@ window.DHARMA_DATA = {
         { id: "xj-9", text: "故知般若波罗蜜多，是大神咒，是大明咒，是无上咒，是无等等咒，能除一切苦，真实不虚。" },
         { id: "xj-10", text: "故说般若波罗蜜多咒，即说咒曰：揭谛揭谛，波罗揭谛，波罗僧揭谛，菩提萨婆诃。" }
       ]
-    },
-    jingang: {
-      title: "金刚般若波罗蜜经（精要九分选读）",
-      subtitle: "姚秦 · 鸠摩罗什译（核心九句全品脉络）",
-      note: "《金刚经》全经三十二分约五千一百余字。以下按核心九品脉络呈现当前经句在整部经典中的位置。",
-      segments: [
-        { id: "jg-6", prefix: "【第二品 · 善现启请分】", text: "善男子、善女人，发阿耨多罗三藐三菩提心，应如是住，如是降伏其心。" },
-        { id: "jg-3", prefix: "【第三品 · 大乘正宗分】", text: "所有一切众生之类……我皆令入无余涅槃而灭度之……何以故？须菩提！若菩萨有我相、人相、众生相、寿者相，即非菩萨。简言之：无我相，无人相，无众生相，无寿者相。" },
-        { id: "jg-1", prefix: "【第五品 · 如理实见分】", text: "凡所有相，皆是虚妄。若见诸相非相，即见如来。" },
-        { id: "jg-8", prefix: "【第六品 · 正信希有分】", text: "汝等比丘，知我说法，如筏喻者；法尚应舍，何况非法。" },
-        { id: "jg-2", prefix: "【第十品 · 庄严净土分】", text: "是故须菩提，诸菩萨摩诃萨应如是生清净心，不应住色生心，不应住声香味触法生心，应无所住而生其心。" },
-        { id: "jg-4", prefix: "【第十八品 · 一体同观分】", text: "须菩提！过去心不可得，现在心不可得，未来心不可得。" },
-        { id: "jg-9", prefix: "【第二十三品 · 净心行善分】", text: "复次，须菩提！是法平等，无有高下，是名阿耨多罗三藐三菩提。" },
-        { id: "jg-7", prefix: "【第二十六品 · 法身非相分】", text: "若以色见我，以音声求我，是人行邪道，不能见如来。" },
-        { id: "jg-5", prefix: "【第三十二品 · 应化非真分】", text: "一切有为法，如梦幻泡影，如露亦如电，应作如是观。" }
-      ]
-    },
-    dizang: {
-      title: "地藏菩萨本愿经（核心九品选读）",
-      subtitle: "唐 · 于阗国三藏沙门实叉难陀译",
-      note: "全经十三品，以大悲大愿、孝亲因果贯穿全篇。点击高亮段落可直达对应经句。",
-      segments: [
-        { id: "dz-2", prefix: "【第一品 · 忉利天宫神通品】", text: "愿我尽未来劫，应有罪苦众生，广设方便，使令解脱。" },
-        { id: "dz-1", prefix: "【第四品 · 阎浮众生业感品】", text: "若不先度罪苦，令是安乐，得至菩提，我终未愿成佛。" },
-        { id: "dz-3", prefix: "【第四品 · 阎浮众生业感品】", text: "一切众生未解脱者，性识无定，恶习结业，善习结果。为善为恶，逐境而生。" },
-        { id: "dz-6", prefix: "【第五品 · 地狱名号品】", text: "业力甚大，能敌须弥，能深巨海，能障圣道。是故众生，莫轻小恶，以为无罪。" },
-        { id: "dz-7", prefix: "【第五品 · 地狱名号品】", text: "父子至亲，歧路各别，纵然相逢，无肯代受。" },
-        { id: "dz-4", prefix: "【第七品 · 利益存亡品】", text: "阎浮众生，举心动念，无非是罪。脱获善利，多退初心；若遇恶缘，念念增益。" },
-        { id: "dz-8", prefix: "【第七品 · 利益存亡品】", text: "七分之中，生者自获其六，死者自得其一。" },
-        { id: "dz-9", prefix: "【第十二品 · 见闻利益品】", text: "吾观地藏威神力，恒河沙劫说难尽，见闻瞻礼一念间，利益人天无量事。" },
-        { id: "dz-5", prefix: "【第十三品 · 嘱累人天品】", text: "于佛法中，种少善根，一毛一尘，一沙一渧，汝以道力，拥护是人，渐修无上，勿令退失。" }
-      ]
-    },
-    yaoshi: {
-      title: "药师琉璃光如来本愿功德经（核心九愿选读）",
-      subtitle: "唐 · 三藏法师玄奘奉诏译",
-      note: "药师法门聚焦现世身心安康与十二大愿。点击高亮段落可直达对应经句。",
-      segments: [
-        { id: "ys-1", prefix: "【缘起 · 净琉璃世界】", text: "东方去此，过十殑伽沙等佛土，有世界名净琉璃，佛号药师琉璃光如来。" },
-        { id: "ys-3", prefix: "【第一大愿 · 光明平等】", text: "自身光明，炽然照曜无量无数无边世界，令一切有情，如我无异。" },
-        { id: "ys-2", prefix: "【第二大愿 · 身如琉璃】", text: "愿我来世得菩提时，身如琉璃，内外明彻，净无瑕秽，光明广大，功德巍巍。" },
-        { id: "ys-4", prefix: "【第三大愿 · 智慧丰足】", text: "以无量无边智慧方便，令诸有情，皆得无尽所受用物，莫令众生有所乏少。" },
-        { id: "ys-5", prefix: "【第七大愿 · 除病安乐】", text: "我之名号，一经其耳，病悉得除，身心安乐，家属资具，悉皆丰足，乃至证得无上菩提。" },
-        { id: "ys-6", prefix: "【第九大愿 · 离邪归正】", text: "若堕种种恶见稠林，皆当引摄置于正见，渐令修习诸菩萨行。" },
-        { id: "ys-7", prefix: "【第十一大愿 · 先饱后法】", text: "我当先以上妙饮食，饱足其身，后以法味，毕竟安乐而建立之。" },
-        { id: "ys-8", prefix: "【随愿成就 · 读诵思惟】", text: "读诵此经，思惟其义，演说开示，随所乐求，一切皆遂：求长寿，得长寿，求富饶，得富饶。" },
-        { id: "ys-9", prefix: "【九横开示 · 心自端正】", text: "又信世间邪魔外道妖孽之师妄说祸福，便生恐动，心不自正。" }
-      ]
     }
   },
 
@@ -1454,40 +1368,30 @@ window.DHARMA_DATA = {
       id: "anxiety",
       title: "焦虑内耗",
       subtitle: "精神反复反刍时",
-      icon: "knot",
-      color: "#4F6D60",
       verseIds: ["xj-1", "jg-4", "dz-4", "ys-9", "jg-2", "xj-6"]
     },
     {
       id: "attachment",
       title: "执念难放",
       subtitle: "人或事卡在心里",
-      icon: "anchor",
-      color: "#A63429",
       verseIds: ["jg-1", "dz-1", "xj-2", "dz-7", "jg-8", "ys-6"]
     },
     {
       id: "wellbeing",
       title: "身心安康",
       subtitle: "疲惫或祈愿顺遂",
-      icon: "lotus",
-      color: "#4F6D60",
       verseIds: ["ys-2", "ys-5", "ys-7", "ys-8", "dz-5"]
     },
     {
       id: "insomnia",
       title: "失眠静心",
       subtitle: "深夜胡思乱想时",
-      icon: "moon",
-      color: "#52627A",
       verseIds: ["xj-7", "ys-2", "jg-5", "dz-9", "xj-4"]
     },
     {
       id: "relationships",
       title: "人际无常",
       subtitle: "聚散评价起波动",
-      icon: "waves",
-      color: "#B08446",
       verseIds: ["jg-3", "dz-7", "dz-8", "ys-3", "jg-9", "xj-3"]
     }
   ],
@@ -1495,42 +1399,36 @@ window.DHARMA_DATA = {
   DISCOVER_STORIES: [
     {
       id: "story-1",
-      tag: "禅门开悟公案",
       verseId: "jg-2",
       title: "卖柴少年听一句便开悟",
       snippet: "六祖惠能当年在市集听人诵《金刚经》，至“应无所住而生其心”豁然洞明……"
     },
     {
       id: "story-5",
-      tag: "二王大愿源头",
       verseId: "dz-1",
       title: "“我不先成佛”的古国王誓愿",
       snippet: "邻国人民多造众恶，两位国王议计救度：一王先成佛，另一王立下“先度罪苦”大愿……"
     },
     {
       id: "story-6",
-      tag: "东方琉璃温度",
       verseId: "ys-7",
       title: "为什么先吃饱，再谈法味？",
       snippet: "药师佛第十一大愿明言“先以上妙饮食饱足其身”，而后方以智慧安顿人心……"
     },
     {
       id: "story-2",
-      tag: "玄奘西行孤旅",
       verseId: "xj-1",
       title: "五天四夜绝水沙漠里的 260 字",
       snippet: "八百里流沙中，玄奘靠默诵传自四川病僧的《心经》度过幻觉与生死险关。"
     },
     {
       id: "story-3",
-      tag: "点心的由来",
       verseId: "jg-4",
       title: "“大德到底点哪一颗心？”",
       snippet: "周金刚被卖点心的老妇人一问语塞，从此“三心不可得”传出“点心”典故。"
     },
     {
       id: "story-4",
-      tag: "究竟清凉",
       verseId: "xj-7",
       title: "为什么说“涅槃”不是死亡？",
       snippet: "梵文 Nirvāṇa 本义是风息火灭后的清凉感，指贪嗔平息后此刻就能体证的安稳。"
@@ -1543,11 +1441,9 @@ window.DHARMA_DATA = {
       title: "7 天读懂《心经》",
       badge: "START HERE",
       duration: "7 天 · 每日约 3 分钟",
-      desc: "从玄奘 260 字全篇入手，每天 1–2 屏，搭配白话与梵文词源，零基础入门般若智慧。",
       sutra: "xinjing",
       totalDays: 7,
       currentDay: 1,
-      todayTarget: "第 1 天：照见五蕴（1–2 节）",
       startVerseId: "xj-1"
     },
     {
@@ -1555,11 +1451,9 @@ window.DHARMA_DATA = {
       title: "14 天《金刚经》破执",
       badge: "START HERE",
       duration: "14 天 · 每日约 4 分钟",
-      desc: "精选鸠摩罗什译本最直击人心的九大核心偈句，帮你在忙碌生活里练就定力。",
       sutra: "jingang",
       totalDays: 14,
       currentDay: 1,
-      todayTarget: "第 1 天：凡所有相，皆是虚妄",
       startVerseId: "jg-1"
     },
     {
@@ -1567,11 +1461,9 @@ window.DHARMA_DATA = {
       title: "9 天《地藏经》护念",
       badge: "START HERE",
       duration: "9 天 · 每日约 3 分钟",
-      desc: "读懂“性识无定”与“一毛一尘”，在日常起心动念间护住最初的那点温柔与善意。",
       sutra: "dizang",
       totalDays: 9,
       currentDay: 1,
-      todayTarget: "第 1 天：先度罪苦",
       startVerseId: "dz-1"
     },
     {
@@ -1579,11 +1471,9 @@ window.DHARMA_DATA = {
       title: "7 天《药师经》安康",
       badge: "START HERE",
       duration: "7 天 · 每日约 3 分钟",
-      desc: "从“身如琉璃，内外明彻”到“先饱后法”，关照现世身心安稳与清明正见。",
       sutra: "yaoshi",
       totalDays: 7,
       currentDay: 1,
-      todayTarget: "第 1 天：净琉璃光",
       startVerseId: "ys-2"
     },
     {
@@ -1591,11 +1481,9 @@ window.DHARMA_DATA = {
       title: "睡前 3 分钟止语静心",
       badge: "",
       duration: "21 天 · 睡前随时读",
-      desc: "不设连续打卡惩罚，睡前打开刷 3 句安神经文，替代无休止的短视频刺激。",
       sutra: "mixed",
       totalDays: 21,
       currentDay: 2,
-      todayTarget: "今晚共修：远离颠倒梦想",
       startVerseId: "xj-7"
     }
   ]
