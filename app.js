@@ -2,20 +2,43 @@
 (function () {
   const DATA = window.DHARMA_DATA;
   const STORAGE_KEY = "scroll_dharma_demo_v2";
+  const PRO_FREE_TRIALS = 3;
 
   const CHEVRON_RIGHT = `<svg class="chev-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
   const SUN_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2.5" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="21.5"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2.5" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="21.5" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>`;
   const MOON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  const PLAY_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/></svg>`;
+  const PAUSE_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="10" y1="9" x2="10" y2="15"/><line x1="14" y1="9" x2="14" y2="15"/></svg>`;
+
+  const BUILTIN_SUTRA_DEFS = [
+    { id: "xinjing", label: "心经", fullTitle: "般若波罗蜜多心经", subtitle: "唐 · 玄奘译" },
+    { id: "jingang", label: "金刚经", fullTitle: "金刚般若波罗蜜经", subtitle: "姚秦 · 鸠摩罗什译" },
+    { id: "dizang", label: "地藏经", fullTitle: "地藏菩萨本愿经", subtitle: "唐 · 实叉难陀译" },
+    { id: "yaoshi", label: "药师经", fullTitle: "药师琉璃光如来本愿功德经", subtitle: "唐 · 玄奘译" },
+    { id: "sirui", label: "思睿教导", fullTitle: "思睿老师教导", subtitle: "思睿老师 · 修行与处世" },
+    { id: "daoxin", label: "道心与道场", fullTitle: "道心与道场", subtitle: "睿思斋 · 道心与红尘炼心" }
+  ];
+
+  function getTodayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function getCurrentTimeStr() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
 
   const defaultState = {
     activeTab: "feed",
     sutraMode: "xinjing",
-    filterLikedOnly: false,
     currentVerseId: "xj-1",
     theme: "light",
     likedIds: [],
-    bookmarkedIds: [],
     readIds: ["xj-1"],
+    todayDate: getTodayKey(),
+    todayReadIds: ["xj-1"],
+    lastVerseBySutra: {},
     customComments: {},
     customSutras: [],
     customVerseNotes: {},
@@ -32,7 +55,16 @@
       const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("scroll_dharma_demo_v1");
       if (!raw) return { ...defaultState };
       const parsed = JSON.parse(raw);
-      return { ...defaultState, ...parsed };
+      const merged = { ...defaultState, ...parsed };
+      if (merged.todayDate !== getTodayKey()) {
+        merged.todayDate = getTodayKey();
+        merged.todayReadIds = [];
+      }
+      // 兼容旧版 filterLikedOnly 状态
+      if (parsed.filterLikedOnly && (merged.likedIds || []).length > 0) {
+        merged.sutraMode = "liked";
+      }
+      return merged;
     } catch (_) {
       return { ...defaultState };
     }
@@ -47,11 +79,13 @@
 
   let autoScrollTimer = null;
   let autoScrollProgress = 0;
-  let discoverQueue = [];
-  let discoverIdx = 0;
+  let shuffleVerseIds = [];
   let studyVerseId = null;
   let studySubView = "menu";
   let commentVerseId = null;
+  let editingCustomId = null;
+  let pendingDeleteCustomId = null;
+  let pendingDeleteTimer = null;
   let selectedPaywallPlan = "yearly";
   let uploadSplitMode = "newline";
   let toastTimer = null;
@@ -60,6 +94,12 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const escapeHtml = (str) => String(str ?? "").replace(/[&<>"']/g, (ch) => ESC_MAP[ch]);
+  const isModernTeaching = (v) => v.sutra === "sirui" || v.sutra === "daoxin";
+
+  function syncClock() {
+    const el = $("#statusTime");
+    if (el) el.textContent = getCurrentTimeStr();
+  }
 
   // ==================== 自建经文整合 ====================
   function getCustomVerses() {
@@ -79,30 +119,10 @@
           moodTags: ["自建"],
           isCustom: true,
           author: cs.author || "个人上传",
-          plain: {
-            literal: note || "暂未填写释义，可在下方写下你对这句经文的理解。",
-            takeaway: "自建经句 · 随时记录个人一念批注"
-          },
-          sanskrit: {
-            term: cs.title,
-            roman: cs.author || "个人上传",
-            literal: "支持竖滑静读、全篇上下文定位与生成禅意日签。",
-            insight: "在「白话释义」中可以随时写下并保存属于你自己的注释。"
-          },
-          deepStudy: {
-            meaning: note || seg,
-            history: cs.author ? `出处 / 译者：${cs.author}` : "用户自行上传整理的经典段落。",
-            applyIt: "点击下方工具，将此句设为锁屏组件或保存禅意日签。"
-          },
-          didYouKnow: cs.author
-            ? `自建经卷《${cs.title}》（${cs.author}），共 ${cs.segments.length} 屏。`
-            : `个人上传经卷《${cs.title}》，共 ${cs.segments.length} 屏。`,
+          plain: { literal: note, takeaway: "" },
+          didYouKnow: "",
           relatedIds: [],
-          altVersion: {
-            translator: cs.author || "原文录入",
-            text: seg
-          },
-          likes: 1,
+          likes: 0,
           comments: []
         });
       });
@@ -117,15 +137,6 @@
   function getVerseById(id) {
     return getAllVerses().find((v) => v.id === id) || DATA.VERSES[0];
   }
-
-  const BUILTIN_SUTRA_DEFS = [
-    { id: "xinjing", label: "心经", fullTitle: "般若波罗蜜多心经", subtitle: "唐 · 玄奘译" },
-    { id: "jingang", label: "金刚经", fullTitle: "金刚般若波罗蜜经", subtitle: "姚秦 · 鸠摩罗什译" },
-    { id: "dizang", label: "地藏经", fullTitle: "地藏菩萨本愿经", subtitle: "唐 · 实叉难陀译" },
-    { id: "yaoshi", label: "药师经", fullTitle: "药师琉璃光如来本愿功德经", subtitle: "唐 · 玄奘译" },
-    { id: "sirui", label: "思睿教导", fullTitle: "思睿老师教导", subtitle: "思睿老师 · 修行与处世" },
-    { id: "daoxin", label: "道心与道场", fullTitle: "道心与道场", subtitle: "睿思斋 · 道心与红尘炼心" }
-  ];
 
   function getAllSutrasMeta() {
     const counts = {};
@@ -149,6 +160,13 @@
     return [...extra, ...(verse.comments || [])];
   }
 
+  function getNoteVerseIds() {
+    const commentIds = Object.keys(state.customComments || {}).filter((k) => (state.customComments[k] || []).length > 0);
+    const customNoteIds = Object.keys(state.customVerseNotes || {}).filter((k) => (state.customVerseNotes[k] || "").trim().length > 0);
+    const validIds = new Set(getAllVerses().map((v) => v.id));
+    return Array.from(new Set([...commentIds, ...customNoteIds])).filter((id) => validIds.has(id));
+  }
+
   function formatCount(n) {
     if (n >= 1000) {
       return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
@@ -160,21 +178,58 @@
     return v.chapter.split(" · ")[1] || v.chapter;
   }
 
-  function showToast(msg) {
+  function showToast(msg, actionLabel, onAction) {
     const el = $("#toast");
-    el.textContent = msg;
-    el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    if (actionLabel && typeof onAction === "function") {
+      el.classList.add("interactive");
+      el.innerHTML = `<span>${escapeHtml(msg)}</span><button class="toast-action" type="button">${escapeHtml(actionLabel)}</button>`;
+      el.querySelector(".toast-action").addEventListener("click", () => {
+        el.classList.remove("show", "interactive");
+        clearTimeout(toastTimer);
+        onAction();
+      });
+    } else {
+      el.classList.remove("interactive");
+      el.textContent = msg;
+    }
+    el.classList.add("show");
+    toastTimer = setTimeout(() => {
+      el.classList.remove("show", "interactive");
+    }, actionLabel ? 3200 : 1800);
+  }
+
+  function getTopicVerses(topicId) {
+    const mood = DATA.MOOD_TOPICS.find((m) => m.id === topicId);
+    if (!mood) return [];
+    const all = getAllVerses();
+    const byId = new Map(all.map((v) => [v.id, v]));
+    const extraIds = all.filter((v) => (v.moodTags || []).includes(mood.title)).map((v) => v.id);
+    const orderedIds = Array.from(new Set([...mood.verseIds, ...extraIds]));
+    return orderedIds.map((id) => byId.get(id)).filter(Boolean);
   }
 
   function getFeedList() {
     const all = getAllVerses();
-    if (state.filterLikedOnly) {
+
+    if (state.sutraMode === "liked") {
       const liked = all.filter((v) => state.likedIds.includes(v.id));
       if (liked.length > 0) return liked;
-      state.filterLikedOnly = false;
+      state.sutraMode = "xinjing";
       saveState();
+    }
+
+    if (state.sutraMode === "shuffle") {
+      const byId = new Map(all.map((v) => [v.id, v]));
+      const list = shuffleVerseIds.map((id) => byId.get(id)).filter(Boolean);
+      if (list.length > 0) return list;
+      state.sutraMode = "mixed";
+    }
+
+    if (state.sutraMode.startsWith("topic:")) {
+      const list = getTopicVerses(state.sutraMode.slice(6));
+      if (list.length > 0) return list;
+      state.sutraMode = "xinjing";
     }
 
     if (state.sutraMode !== "mixed") {
@@ -194,6 +249,17 @@
       });
     }
     return list;
+  }
+
+  function getFeedModePrefix(activeVerse) {
+    if (state.sutraMode === "liked") return "珍藏";
+    if (state.sutraMode === "mixed") return "合流";
+    if (state.sutraMode === "shuffle") return "随缘";
+    if (state.sutraMode.startsWith("topic:")) {
+      const mood = DATA.MOOD_TOPICS.find((m) => m.id === state.sutraMode.slice(6));
+      return mood ? mood.title : "心境";
+    }
+    return activeVerse.sutraName;
   }
 
   // ==================== 桌面视口自适配缩放 ====================
@@ -217,8 +283,6 @@
     document.documentElement.setAttribute("data-theme", state.theme);
     const btn = $("#btnThemeToggle");
     if (btn) btn.innerHTML = state.theme === "dark" ? MOON_SVG : SUN_SVG;
-    const mineBtn = $("#btnMineToggleTheme");
-    if (mineBtn) mineBtn.textContent = state.theme === "dark" ? "宣纸模式" : "静夜模式";
   }
 
   function toggleTheme() {
@@ -247,9 +311,9 @@
     if (targetVerseId) {
       const v = getVerseById(targetVerseId);
       state.sutraMode = v.sutra;
-      state.filterLikedOnly = false;
+      state.currentVerseId = targetVerseId;
+      saveState();
       renderFeed();
-      scrollToVerseId(targetVerseId, false);
     }
   }
 
@@ -301,7 +365,7 @@
       })
       .join("");
 
-    // 智能左侧标尺（<=20 全显；>20 等距采样 15 个锚点，避免拥挤溢出）
+    // 智能左侧标尺（<=20 全显；>20 等距采样 15 个锚点）
     const anchors = buildRulerAnchors(list.length);
     rulerEl.classList.toggle("dense", list.length > 12 && list.length <= 20);
     rulerEl.innerHTML = anchors
@@ -346,18 +410,26 @@
     scrollToVerseIndex(targetIdx, false);
   }
 
+  function recordVerseRead(verseId) {
+    const today = getTodayKey();
+    if (state.todayDate !== today) {
+      state.todayDate = today;
+      state.todayReadIds = [];
+    }
+    if (!state.todayReadIds.includes(verseId)) state.todayReadIds.push(verseId);
+    if (!state.readIds.includes(verseId)) state.readIds.push(verseId);
+  }
+
   function onActiveVerseChanged(verseId, idx, total) {
     state.currentVerseId = verseId;
-    if (!state.readIds.includes(verseId)) {
-      state.readIds.push(verseId);
-    }
+    recordVerseRead(verseId);
+    const v = getVerseById(verseId);
+    if (!state.lastVerseBySutra) state.lastVerseBySutra = {};
+    state.lastVerseBySutra[v.sutra] = verseId;
     saveState();
 
-    const v = getVerseById(verseId);
-    const modePrefix = state.filterLikedOnly ? "珍藏" : state.sutraMode === "mixed" ? "合流" : v.sutraName;
-    $("#sutraPillLabel").textContent = `${modePrefix} ${idx + 1}/${total}`;
+    $("#sutraPillLabel").textContent = `${getFeedModePrefix(v)} ${idx + 1}/${total}`;
 
-    // 将高亮状态精确吸附到最近的标尺锚点，并显示当前实时节号
     const ticks = $$(".ruler-tick");
     let closestTick = ticks[0];
     let minDist = Infinity;
@@ -381,12 +453,8 @@
       }
     });
 
-    $("#btnTopBookmark").classList.toggle("bookmarked", state.bookmarkedIds.includes(verseId));
-    $("#btnFilterLiked").classList.toggle("active-filter", state.filterLikedOnly);
-
     const isLiked = state.likedIds.includes(verseId);
-    const likeBtn = $("#actLike");
-    likeBtn.classList.toggle("liked", isLiked);
+    $("#actLike").classList.toggle("liked", isLiked);
     $("#actLikeCount").textContent = formatCount(v.likes + (isLiked ? 1 : 0));
     $("#actCommentCount").textContent = String(getCommentsForVerse(v).length);
 
@@ -408,11 +476,10 @@
 
   function scrollToVerseId(id, smooth = true) {
     if (state.activeTab !== "feed") switchTab("feed");
-    let list = getFeedList();
-    let idx = list.findIndex((v) => v.id === id);
+    const list = getFeedList();
+    const idx = list.findIndex((v) => v.id === id);
     if (idx === -1) {
       const target = getVerseById(id);
-      state.filterLikedOnly = false;
       state.sutraMode = target.sutra;
       state.currentVerseId = id;
       saveState();
@@ -422,7 +489,7 @@
     scrollToVerseIndex(idx, smooth);
   }
 
-  // ==================== 点赞与书签联动 ====================
+  // ==================== 珍藏联动 ====================
   function toggleLike(id) {
     const i = state.likedIds.indexOf(id);
     if (i >= 0) {
@@ -434,8 +501,8 @@
     }
     saveState();
 
-    if (state.filterLikedOnly) {
-      if (state.likedIds.length === 0) state.filterLikedOnly = false;
+    if (state.sutraMode === "liked") {
+      if (state.likedIds.length === 0) state.sutraMode = "xinjing";
       saveState();
       renderFeed();
       if (state.activeTab === "plans") renderPlans();
@@ -448,22 +515,7 @@
       const idx = Math.max(0, list.findIndex((v) => v.id === id));
       onActiveVerseChanged(id, idx, list.length);
     }
-    if (state.activeTab === "discover") renderDiscover();
     if (state.activeTab === "plans") renderPlans();
-    if (state.activeTab === "mine") renderMine();
-  }
-
-  function toggleBookmark(id) {
-    const i = state.bookmarkedIds.indexOf(id);
-    if (i >= 0) {
-      state.bookmarkedIds.splice(i, 1);
-      showToast("已取消书签");
-    } else {
-      state.bookmarkedIds.push(id);
-      showToast("已收藏");
-    }
-    saveState();
-    $("#btnTopBookmark").classList.toggle("bookmarked", state.bookmarkedIds.includes(state.currentVerseId));
     if (state.activeTab === "mine") renderMine();
   }
 
@@ -479,27 +531,83 @@
     $("#studySheetBackdrop").classList.add("hidden");
   }
 
-  function handleProFeatureAccess(callback) {
+  function handleProSanskritAccess(callback) {
     if (state.proUnlocked) {
       callback();
       return;
     }
-    state.proPreviewCount += 1;
-    saveState();
-    if (state.proPreviewCount <= 2) {
+    if (state.proPreviewCount < PRO_FREE_TRIALS) {
+      state.proPreviewCount += 1;
+      saveState();
+      const remain = PRO_FREE_TRIALS - state.proPreviewCount;
+      if (remain > 0) showToast(`免费体验 · 余 ${remain} 次`);
       callback();
     } else {
       closeStudySheet();
-      openPaywallModal("解锁全部梵文词源与历代异译对照");
+      openPaywallModal("3 次梵文词源免费体验已用完，开启 Pro 解锁全部词根拆解");
     }
   }
 
   function renderStudySheet() {
     const v = getVerseById(studyVerseId);
     const wrap = $("#studySheetContent");
+    const modern = isModernTeaching(v);
 
     if (studySubView === "menu") {
-      const proTag = state.proUnlocked || v.isCustom ? "" : `<span class="pro-micro-tag">PRO</span>`;
+      const remain = Math.max(0, PRO_FREE_TRIALS - state.proPreviewCount);
+      const sanskritBadge =
+        state.proUnlocked || modern || v.isCustom
+          ? ""
+          : `<span class="pro-micro-tag">${remain > 0 ? `余 ${remain} 次` : "PRO"}</span>`;
+
+      const studyRows = v.isCustom
+        ? `
+          <button class="sheet-menu-item" data-study-action="plain" type="button">
+            <span class="sheet-item-left">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <span>个人批注</span>
+            </span>
+            <span class="sheet-item-right">${CHEVRON_RIGHT}</span>
+          </button>
+        `
+        : `
+          <button class="sheet-menu-item" data-study-action="plain" type="button">
+            <span class="sheet-item-left">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.4 1 2.3h6c0-.9.3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>
+              <span>${modern ? "白话解义" : "白话释义"}</span>
+            </span>
+            <span class="sheet-item-right">${CHEVRON_RIGHT}</span>
+          </button>
+
+          <button class="sheet-menu-item" data-study-action="sanskrit" type="button">
+            <span class="sheet-item-left">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 10h6"/><path d="M12 7v6"/></svg>
+              <span>${modern ? "核心法义" : "梵文词源"}</span>
+            </span>
+            <span class="sheet-item-right">${sanskritBadge}${CHEVRON_RIGHT}</span>
+          </button>
+
+          <button class="sheet-menu-item" data-study-action="deep" type="button">
+            <span class="sheet-item-left">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span>${modern ? "深解践行" : "深解义理"}</span>
+            </span>
+            <span class="sheet-item-right">${CHEVRON_RIGHT}</span>
+          </button>
+
+          ${
+            v.relatedIds.length > 0
+              ? `<button class="sheet-menu-item" data-study-action="related" type="button">
+                  <span class="sheet-item-left">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span>${modern ? "关联开示" : "关联经句"}</span>
+                  </span>
+                  <span class="sheet-item-right">${CHEVRON_RIGHT}</span>
+                </button>`
+              : ""
+          }
+        `;
+
       wrap.innerHTML = `
         <div class="sheet-top-row">
           <button class="sheet-text-btn" id="btnCancelStudySheet" type="button">取消</button>
@@ -510,43 +618,7 @@
           <p class="sheet-quote-clamp">“${escapeHtml(v.text)}”</p>
         </div>
 
-        <div class="sheet-menu-group">
-          <button class="sheet-menu-item" data-study-action="plain" type="button">
-            <span class="sheet-item-left">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.4 1 2.3h6c0-.9.3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>
-              <span>${v.isCustom ? "个人释义" : "白话释义"}</span>
-            </span>
-            <span class="sheet-item-right">${CHEVRON_RIGHT}</span>
-          </button>
-
-          <button class="sheet-menu-item" data-study-action="sanskrit" type="button">
-            <span class="sheet-item-left">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 10h6"/><path d="M12 7v6"/></svg>
-              <span>${v.isCustom ? "出处与概况" : "梵文词源"}</span>
-            </span>
-            <span class="sheet-item-right">${proTag}${CHEVRON_RIGHT}</span>
-          </button>
-
-          <button class="sheet-menu-item" data-study-action="deep" type="button">
-            <span class="sheet-item-left">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-              <span>深解义理</span>
-            </span>
-            <span class="sheet-item-right">${CHEVRON_RIGHT}</span>
-          </button>
-
-          ${
-            v.relatedIds.length > 0
-              ? `<button class="sheet-menu-item" data-study-action="related" type="button">
-                  <span class="sheet-item-left">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                    <span>关联经句</span>
-                  </span>
-                  <span class="sheet-item-right">${CHEVRON_RIGHT}</span>
-                </button>`
-              : ""
-          }
-        </div>
+        <div class="sheet-menu-group">${studyRows}</div>
 
         <div class="sheet-divider"></div>
 
@@ -574,14 +646,6 @@
             </span>
             <span class="sheet-item-right">${CHEVRON_RIGHT}</span>
           </button>
-
-          <button class="sheet-menu-item" data-util-action="autoscroll" type="button">
-            <span class="sheet-item-left">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><polyline points="8.5 12 12 15.5 15.5 12"/><line x1="12" y1="8.5" x2="12" y2="15.5"/></svg>
-              <span>自动禅滑</span>
-            </span>
-            <span class="sheet-item-right"><span class="sheet-state-tag">${autoScrollTimer ? "开" : "关"}</span>${CHEVRON_RIGHT}</span>
-          </button>
         </div>
       `;
 
@@ -589,8 +653,8 @@
       wrap.querySelectorAll("[data-study-action]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const act = btn.dataset.studyAction;
-          if (act === "sanskrit" && !v.isCustom) {
-            handleProFeatureAccess(() => {
+          if (act === "sanskrit" && !modern && !v.isCustom) {
+            handleProSanskritAccess(() => {
               studySubView = "sanskrit";
               renderStudySheet();
             });
@@ -608,17 +672,16 @@
           if (act === "context") openContextModal(v.sutra, v.id);
           if (act === "widget") openWidgetModal(v.id);
           if (act === "snapshot") openSnapshotModal(v.id);
-          if (act === "autoscroll") toggleAutoScroll();
         });
       });
       return;
     }
 
     const titles = {
-      plain: v.isCustom ? "个人释义" : "白话释义",
-      sanskrit: v.isCustom ? "出处与概况" : "梵文词源",
-      deep: "深解义理",
-      related: "关联经句"
+      plain: v.isCustom ? "个人批注" : modern ? "白话解义" : "白话释义",
+      sanskrit: modern ? "核心法义" : "梵文词源",
+      deep: modern ? "深解践行" : "深解义理",
+      related: modern ? "关联开示" : "关联经句"
     };
 
     const subTopBar = `
@@ -642,7 +705,7 @@
             <div class="editorial-sec">
               <div class="ed-label">写下我的批注</div>
               <div class="custom-note-form">
-                <textarea id="customNoteInput" placeholder="记录你对这句自建经文的理解、翻译或感想…">${escapeHtml(currentNote)}</textarea>
+                <textarea id="customNoteInput" placeholder="记录你对这句自建经文的理解或感想…">${escapeHtml(currentNote)}</textarea>
                 <button class="black-cta-btn" id="btnSaveCustomNote" type="button" style="height:40px;font-size:13.5px;">保存批注</button>
               </div>
             </div>
@@ -652,16 +715,16 @@
         bodyHtml = `
           <div class="study-detail-body">
             <div class="editorial-sec first">
-              <div class="ed-label">译文</div>
-              <p class="ed-body">${v.plain.literal}</p>
+              <div class="ed-label">${modern ? "解读" : "译文"}</div>
+              <p class="ed-body">${escapeHtml(v.plain.literal)}</p>
             </div>
             <div class="editorial-sec ed-callout sage">
               <div class="ed-label">点破</div>
-              <p class="ed-body">${v.plain.takeaway}</p>
+              <p class="ed-body">${escapeHtml(v.plain.takeaway)}</p>
             </div>
             <div class="editorial-sec">
-              <div class="ed-label">${v.altVersion.translator}</div>
-              <p class="ed-body serif">${v.altVersion.text}</p>
+              <div class="ed-label">${escapeHtml(v.altVersion.translator)}</div>
+              <p class="ed-body serif">${escapeHtml(v.altVersion.text)}</p>
             </div>
           </div>
         `;
@@ -674,11 +737,11 @@
             <div class="sanskrit-roman">${escapeHtml(v.sanskrit.roman)}</div>
           </div>
           <div class="editorial-sec">
-            <div class="ed-label">${v.isCustom ? "简介" : "词根"}</div>
+            <div class="ed-label">${modern ? "要义" : "词根"}</div>
             <p class="ed-body">${escapeHtml(v.sanskrit.literal)}</p>
           </div>
           <div class="editorial-sec">
-            <div class="ed-label">${v.isCustom ? "提示" : "微意"}</div>
+            <div class="ed-label">${modern ? "点睛" : "微意"}</div>
             <p class="ed-body">${escapeHtml(v.sanskrit.insight)}</p>
           </div>
         </div>
@@ -691,11 +754,11 @@
             <p class="ed-body">${escapeHtml(v.deepStudy.meaning)}</p>
           </div>
           <div class="editorial-sec">
-            <div class="ed-label">典故</div>
+            <div class="ed-label">${modern ? "出处" : "典故"}</div>
             <p class="ed-body">${escapeHtml(v.deepStudy.history)}</p>
           </div>
           <div class="editorial-sec ed-callout cinnabar">
-            <div class="ed-label">当下</div>
+            <div class="ed-label">${modern ? "当下践行" : "当下"}</div>
             <p class="ed-body">${escapeHtml(v.deepStudy.applyIt)}</p>
           </div>
         </div>
@@ -730,10 +793,15 @@
     if (saveNoteBtn) {
       saveNoteBtn.addEventListener("click", () => {
         if (!state.customVerseNotes) state.customVerseNotes = {};
-        state.customVerseNotes[v.id] = $("#customNoteInput").value.trim();
+        const noteText = $("#customNoteInput").value.trim();
+        if (noteText) {
+          state.customVerseNotes[v.id] = noteText;
+        } else {
+          delete state.customVerseNotes[v.id];
+        }
         saveState();
-        showToast("批注已保存");
-        if (state.activeTab === "discover") renderDiscover();
+        showToast(noteText ? "批注已保存" : "已清空批注");
+        if (state.activeTab === "mine") renderMine();
       });
     }
 
@@ -741,13 +809,12 @@
       card.addEventListener("click", () => {
         const targetId = card.dataset.jumpVerse;
         closeStudySheet();
-        closeDiscoverCard();
         scrollToVerseId(targetId, true);
       });
     });
   }
 
-  // ==================== 选经 / 跳句抽屉 ====================
+  // ==================== 经卷选择抽屉（纯标题） ====================
   function openSutraSheet() {
     renderSutraSheet();
     $("#sutraSheetBackdrop").classList.remove("hidden");
@@ -761,6 +828,7 @@
     const wrap = $("#sutraSheetContent");
     const metas = getAllSutrasMeta();
     const totalCount = getAllVerses().length;
+    const likedCount = state.likedIds.length;
     const checkSvg = `<svg class="sutra-title-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
     wrap.innerHTML = `
@@ -791,6 +859,13 @@
             ${state.sutraMode === "mixed" ? checkSvg : ""}
           </span>
         </button>
+        <button class="sutra-title-row ${state.sutraMode === "liked" ? "active" : ""} ${likedCount === 0 ? "muted-row" : ""}" data-sutra-mode="liked" type="button">
+          <span class="sutra-title-text">我的珍藏</span>
+          <span class="sutra-title-meta">
+            <span>${likedCount} 屏</span>
+            ${state.sutraMode === "liked" ? checkSvg : ""}
+          </span>
+        </button>
       </div>
     `;
 
@@ -803,11 +878,15 @@
     wrap.querySelectorAll("[data-sutra-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const targetMode = btn.dataset.sutraMode;
-        if (state.sutraMode !== targetMode || state.filterLikedOnly) {
+        if (targetMode === "liked" && state.likedIds.length === 0) {
+          showToast("暂无珍藏");
+          return;
+        }
+        if (state.sutraMode !== targetMode) {
           state.sutraMode = targetMode;
-          state.filterLikedOnly = false;
           const nextList = getFeedList();
-          state.currentVerseId = nextList[0].id;
+          const savedVid = state.lastVerseBySutra && state.lastVerseBySutra[targetMode];
+          state.currentVerseId = nextList.some((v) => v.id === savedVid) ? savedVid : nextList[0].id;
           saveState();
           renderFeed();
         }
@@ -816,7 +895,7 @@
     });
   }
 
-  // ==================== 自定义经文上传 Modal ====================
+  // ==================== 自定义经文上传 / 编辑 Modal ====================
   function splitCustomText(raw, mode) {
     const clean = raw.trim();
     if (!clean) return [];
@@ -826,7 +905,6 @@
         .map((s) => s.trim())
         .filter(Boolean);
     }
-    // 按句号、问号、叹号、分号智能切分并合并短句
     const rawPieces = clean
       .replace(/\r?\n+/g, "")
       .split(/([。！？；]+)/)
@@ -869,10 +947,14 @@
       .join("");
   }
 
-  function openUploadModal() {
-    $("#uploadTitleInput").value = "";
-    $("#uploadAuthorInput").value = "";
-    $("#uploadTextArea").value = "";
+  function openUploadModal(editSutraId = null) {
+    editingCustomId = editSutraId;
+    const existing = editSutraId ? (state.customSutras || []).find((c) => c.id === editSutraId) : null;
+    $("#uploadModalTitle").textContent = existing ? "编辑经卷" : "上传经文";
+    $("#btnSaveUpload").textContent = existing ? "保存修改" : "保存并开始阅读";
+    $("#uploadTitleInput").value = existing ? existing.title : "";
+    $("#uploadAuthorInput").value = existing ? existing.author || "" : "";
+    $("#uploadTextArea").value = existing ? existing.segments.join("\n") : "";
     uploadSplitMode = "newline";
     $$("[data-split-mode]").forEach((b) => b.classList.toggle("active", b.dataset.splitMode === "newline"));
     updateUploadPreview();
@@ -880,7 +962,29 @@
   }
 
   function closeUploadModal() {
+    editingCustomId = null;
     $("#uploadModalBackdrop").classList.add("hidden");
+  }
+
+  function purgeStaleCustomIds(sutraId, maxSegments) {
+    const prefix = `${sutraId}-`;
+    const isStale = (id) => {
+      if (!id.startsWith(prefix)) return false;
+      const num = Number(id.slice(prefix.length));
+      return Number.isNaN(num) || num > maxSegments;
+    };
+    state.likedIds = state.likedIds.filter((id) => !isStale(id));
+    state.readIds = state.readIds.filter((id) => !isStale(id));
+    state.todayReadIds = (state.todayReadIds || []).filter((id) => !isStale(id));
+    Object.keys(state.customComments || {}).forEach((k) => {
+      if (isStale(k)) delete state.customComments[k];
+    });
+    Object.keys(state.customVerseNotes || {}).forEach((k) => {
+      if (isStale(k)) delete state.customVerseNotes[k];
+    });
+    if (state.lastVerseBySutra && state.lastVerseBySutra[sutraId] && isStale(state.lastVerseBySutra[sutraId])) {
+      delete state.lastVerseBySutra[sutraId];
+    }
   }
 
   function saveUploadedSutra() {
@@ -898,19 +1002,37 @@
       return;
     }
 
-    const id = `custom-${Date.now()}`;
     if (!state.customSutras) state.customSutras = [];
+    let targetId = editingCustomId;
+
+    if (targetId) {
+      const target = state.customSutras.find((c) => c.id === targetId);
+      if (target) {
+        target.title = title;
+        target.author = author;
+        target.segments = segments;
+        purgeStaleCustomIds(targetId, segments.length);
+      }
+      saveState();
+      closeUploadModal();
+      renderMine();
+      if (state.sutraMode === targetId || state.sutraMode === "mixed" || state.sutraMode === "liked") {
+        renderFeed();
+      }
+      showToast(`已更新《${title}》${segments.length} 屏`);
+      return;
+    }
+
+    targetId = `custom-${Date.now()}`;
     state.customSutras.unshift({
-      id,
+      id: targetId,
       title,
       author,
       segments,
       createdAt: Date.now()
     });
-
-    state.sutraMode = id;
-    state.filterLikedOnly = false;
-    state.currentVerseId = `${id}-1`;
+    state.sutraMode = targetId;
+    state.currentVerseId = `${targetId}-1`;
     saveState();
 
     closeUploadModal();
@@ -975,15 +1097,13 @@
         time: "刚刚",
         text
       });
-      if (!state.bookmarkedIds.includes(v.id)) {
-        state.bookmarkedIds.push(v.id);
-      }
       saveState();
       renderCommentSheet();
       const list = getFeedList();
       const idx = Math.max(0, list.findIndex((item) => item.id === state.currentVerseId));
       onActiveVerseChanged(state.currentVerseId, idx, list.length);
-      showToast("已收录");
+      if (state.activeTab === "mine") renderMine();
+      showToast("已收录至笔记");
     });
   }
 
@@ -998,7 +1118,7 @@
           subtitle: cs.author || "个人上传",
           segments: cs.segments.map((text, idx) => ({
             id: `${cs.id}-${idx + 1}`,
-            prefix: `【第 ${idx + 1} 屏】`,
+            prefix: "",
             text
           }))
         };
@@ -1011,12 +1131,15 @@
     const body = $("#contextModalBody");
 
     body.innerHTML = `
-      <div class="context-sub">${escapeHtml(full.subtitle)}</div>
+      <div class="context-sub">${escapeHtml(full.subtitle)} · 共 ${full.segments.length} 屏</div>
       ${full.segments
         .map(
-          (seg) => `
+          (seg, i) => `
         <div class="context-segment ${seg.id === highlightId ? "highlight" : ""}" data-ctx-id="${seg.id}">
-          ${seg.prefix ? `<span class="context-prefix">${escapeHtml(seg.prefix)}</span>` : ""}
+          <span class="context-prefix">
+            <span class="context-num">${String(i + 1).padStart(2, "0")}</span>
+            ${seg.prefix ? `<span>${escapeHtml(seg.prefix)}</span>` : ""}
+          </span>
           <span>${escapeHtml(seg.text)}</span>
         </div>
       `
@@ -1034,7 +1157,6 @@
       el.addEventListener("click", () => {
         const targetId = el.dataset.ctxId;
         $("#contextModalBackdrop").classList.add("hidden");
-        closeDiscoverCard();
         scrollToVerseId(targetId, true);
       });
     });
@@ -1049,7 +1171,7 @@
 
     $("#widgetPreviewBody").innerHTML = `
       <div class="ls-date">${dateStr}</div>
-      <div class="ls-clock">09:41</div>
+      <div class="ls-clock">${getCurrentTimeStr()}</div>
       <div class="ls-widget-card">
         <div class="ls-widget-head">
           <span>一念 · ${escapeHtml(v.sutraName)}</span>
@@ -1065,15 +1187,18 @@
   // ==================== 禅意日签海报 Modal ====================
   function openSnapshotModal(verseId) {
     const v = getVerseById(verseId);
+    if (!state.proUnlocked && state.posterSkin !== "paper") {
+      state.posterSkin = "paper";
+    }
     renderSnapshotModal(v);
     $("#snapshotModalBackdrop").classList.remove("hidden");
   }
 
   function renderSnapshotModal(v) {
     const skins = [
-      { id: "paper", label: "宣纸" },
-      { id: "sage", label: "竹青" },
-      { id: "cinnabar", label: "朱砂" }
+      { id: "paper", label: "宣纸", pro: false },
+      { id: "sage", label: "竹青", pro: true },
+      { id: "cinnabar", label: "朱砂", pro: true }
     ];
 
     $("#snapshotModalBody").innerHTML = `
@@ -1094,7 +1219,10 @@
         ${skins
           .map(
             (s) => `
-          <button class="skin-btn ${state.posterSkin === s.id ? "active" : ""}" data-skin="${s.id}" type="button">${s.label}</button>
+          <button class="skin-btn ${state.posterSkin === s.id ? "active" : ""}" data-skin="${s.id}" type="button">
+            <span>${s.label}</span>
+            ${s.pro && !state.proUnlocked ? `<span class="skin-btn-tag">Pro</span>` : ""}
+          </button>
         `
           )
           .join("")}
@@ -1110,7 +1238,12 @@
       .querySelectorAll("[data-skin]")
       .forEach((btn) => {
         btn.addEventListener("click", () => {
-          state.posterSkin = btn.dataset.skin;
+          const skinId = btn.dataset.skin;
+          if (skinId !== "paper" && !state.proUnlocked) {
+            openPaywallModal("竹青与朱砂日签皮肤为 Pro 专属，开启体验即可自由切换");
+            return;
+          }
+          state.posterSkin = skinId;
           saveState();
           renderSnapshotModal(v);
         });
@@ -1196,18 +1329,18 @@
 
   function renderPaywallModal(customReason) {
     const inner = $("#paywallInner");
-    const reasonText = customReason || "核心竖滑读经、基础笔记与共修计划永远免费。";
+    const reasonText = customReason || "六部内置经典开示与自建经文竖滑阅读、白话释义与笔记永久免费。";
 
     inner.innerHTML = `
       <span class="pw-badge">一念 PRO</span>
       <h2 class="pw-title">让千年智慧，<br/>流淌于当下</h2>
-      <p class="pw-sub">${reasonText}</p>
+      <p class="pw-sub">${escapeHtml(reasonText)}</p>
 
       <div class="pw-compare">
-        <div class="pw-row"><span>四经及自建经文竖滑阅读</span><strong>免费</strong></div>
-        <div class="pw-row"><span>梵文原典词根拆解</span><strong style="color:var(--bronze);">Pro</strong></div>
-        <div class="pw-row"><span>玄奘 · 鸠摩罗什 · 实叉难陀 · 义净异译对照</span><strong style="color:var(--bronze);">Pro</strong></div>
-        <div class="pw-row"><span>全套禅意日签皮肤</span><strong style="color:var(--bronze);">Pro</strong></div>
+        <div class="pw-row"><span>六部经典开示及自建经文竖滑阅读</span><strong>免费</strong></div>
+        <div class="pw-row"><span>白话释义 · 深解义理 · 笔记珍藏</span><strong>免费</strong></div>
+        <div class="pw-row"><span>梵文原典词根拆解（含 3 次试用）</span><strong style="color:var(--bronze);">Pro</strong></div>
+        <div class="pw-row"><span>竹青 / 朱砂 禅意日签皮肤</span><strong style="color:var(--bronze);">Pro</strong></div>
       </div>
 
       <div class="pw-plans">
@@ -1241,6 +1374,9 @@
       saveState();
       $("#paywallModalBackdrop").classList.add("hidden");
       showToast("已开启一念 Pro");
+      if (!$("#snapshotModalBackdrop").classList.contains("hidden")) {
+        renderSnapshotModal(getVerseById(state.currentVerseId));
+      }
       if (state.activeTab === "mine") renderMine();
     });
 
@@ -1250,22 +1386,34 @@
   }
 
   // ==================== 自动禅滑 ====================
+  function syncAutoScrollUi() {
+    const active = Boolean(autoScrollTimer);
+    const btn = $("#btnAutoScroll");
+    if (btn) {
+      btn.classList.toggle("active-auto", active);
+      btn.innerHTML = active ? PAUSE_SVG : PLAY_SVG;
+    }
+    $("#autoscrollPill").classList.toggle("hidden", !active);
+    if (!active) $("#autoscrollFill").style.width = "0%";
+  }
+
+  function stopAutoScroll(silent = false) {
+    if (!autoScrollTimer) return;
+    clearInterval(autoScrollTimer);
+    autoScrollTimer = null;
+    autoScrollProgress = 0;
+    syncAutoScrollUi();
+    if (!silent) showToast("自动禅滑已关");
+  }
+
   function toggleAutoScroll() {
     if (autoScrollTimer) {
-      clearInterval(autoScrollTimer);
-      autoScrollTimer = null;
-      autoScrollProgress = 0;
-      $("#autoscrollFill").style.width = "0%";
-      $("#autoscrollPill").classList.add("hidden");
-      showToast("自动禅滑已关");
+      stopAutoScroll(false);
       return;
     }
 
-    $("#autoscrollPill").classList.remove("hidden");
-    showToast("自动禅滑已开");
     const stepMs = 100;
     const totalMs = 7000;
-
     autoScrollTimer = setInterval(() => {
       if (state.activeTab !== "feed") return;
       autoScrollProgress += stepMs;
@@ -1278,9 +1426,11 @@
         scrollToVerseIndex(nextIdx, true);
       }
     }, stepMs);
+    syncAutoScrollUi();
+    showToast("自动禅滑已开");
   }
 
-  // ==================== TAB 2: 发现 (极简策展) ====================
+  // ==================== TAB 2: 发现（全部统一汇入经流阅读） ====================
   function renderDiscover() {
     $("#moodRail").innerHTML = DATA.MOOD_TOPICS.map(
       (m) => `
@@ -1320,27 +1470,39 @@
 
     $$("[data-mood-id]").forEach((card) => {
       card.addEventListener("click", () => {
-        const mood = DATA.MOOD_TOPICS.find((m) => m.id === card.dataset.moodId);
-        if (!mood) return;
-        const extraMatchingIds = getAllVerses()
-          .filter((v) => (v.moodTags || []).includes(mood.title))
-          .map((v) => v.id);
-        const deck = Array.from(new Set([...mood.verseIds, ...extraMatchingIds]));
-        openDiscoverCards(deck, 0);
+        const moodId = card.dataset.moodId;
+        const verses = getTopicVerses(moodId);
+        if (verses.length === 0) return;
+        state.sutraMode = `topic:${moodId}`;
+        state.currentVerseId = verses[0].id;
+        saveState();
+        switchTab("feed");
+        renderFeed();
       });
     });
 
     $$("[data-story-verse]").forEach((card) => {
       card.addEventListener("click", () => {
-        const allStoryIds = DATA.DISCOVER_STORIES.map((s) => s.verseId);
-        const startIdx = Math.max(0, allStoryIds.indexOf(card.dataset.storyVerse));
-        openDiscoverCards(allStoryIds, startIdx);
+        const vid = card.dataset.storyVerse;
+        const target = getVerseById(vid);
+        state.sutraMode = target.sutra;
+        state.currentVerseId = vid;
+        saveState();
+        switchTab("feed");
+        renderFeed();
       });
     });
 
     $$("[data-discover-sutra]").forEach((row) => {
       row.addEventListener("click", () => {
-        openContextModal(row.dataset.discoverSutra, state.currentVerseId);
+        const sid = row.dataset.discoverSutra;
+        state.sutraMode = sid;
+        const list = getFeedList();
+        const savedVid = state.lastVerseBySutra && state.lastVerseBySutra[sid];
+        state.currentVerseId = list.some((v) => v.id === savedVid) ? savedVid : list[0].id;
+        saveState();
+        switchTab("feed");
+        renderFeed();
       });
     });
 
@@ -1397,115 +1559,31 @@
     });
   }
 
-  // ==================== Discover 沉浸知识单卡 ====================
-  function openDiscoverCards(verseIds, startIdx = 0) {
-    discoverQueue = verseIds;
-    discoverIdx = startIdx;
-    renderDiscoverCard();
-    $("#discoverCardPage").classList.remove("hidden");
-    $("#discoverCardPage").setAttribute("aria-hidden", "false");
+  // ==================== TAB 3: 修行（真实今日与累计进度） ====================
+  function getPlanVerses(plan) {
+    const all = getAllVerses();
+    return plan.sutra === "mixed" ? all : all.filter((v) => v.sutra === plan.sutra);
   }
 
-  function closeDiscoverCard() {
-    $("#discoverCardPage").classList.add("hidden");
-    $("#discoverCardPage").setAttribute("aria-hidden", "true");
-  }
-
-  function renderDiscoverCard() {
-    const vid = discoverQueue[discoverIdx];
-    const v = getVerseById(vid);
-    if (!state.readIds.includes(v.id)) {
-      state.readIds.push(v.id);
+  function renderPlans() {
+    if (state.todayDate !== getTodayKey()) {
+      state.todayDate = getTodayKey();
+      state.todayReadIds = [];
       saveState();
     }
+    const validIds = new Set(getAllVerses().map((v) => v.id));
+    const todayCount = (state.todayReadIds || []).filter((id) => validIds.has(id)).length;
+    const totalCount = (state.readIds || []).filter((id) => validIds.has(id)).length;
 
-    $("#discoverCardCounter").textContent = `${discoverIdx + 1} / ${discoverQueue.length}`;
-    $("#btnPrevDiscoverCard").disabled = discoverIdx === 0;
-    $("#btnNextDiscoverCard").disabled = discoverIdx === discoverQueue.length - 1;
-
-    const isLiked = state.likedIds.includes(v.id);
-    const isBookmarked = state.bookmarkedIds.includes(v.id);
-
-    $("#discoverDetailCard").innerHTML = `
-      <span class="dd-tag">${escapeHtml(v.moodTags[0] || "般若")}</span>
-      <h2 class="dd-title">${escapeHtml(v.sutraName)}</h2>
-      <div class="dd-sub">${escapeHtml(shortChapter(v))}</div>
-      <p class="dd-quote">“${escapeHtml(v.text)}”</p>
-
-      <div class="dd-section-label">${v.isCustom ? "简介" : "本义"}</div>
-      <p class="dd-meaning">${escapeHtml(v.deepStudy.meaning)}</p>
-
-      <div class="did-you-know-box">
-        <div class="dyk-title">${v.isCustom ? "出处" : "典故"}</div>
-        <p>${escapeHtml(v.didYouKnow)}</p>
-      </div>
-
-      ${
-        v.relatedIds.length > 0
-          ? `<div class="dd-related-row">
-              ${v.relatedIds
-                .map((rid) => {
-                  const rv = getVerseById(rid);
-                  return `<button class="related-pill" data-dd-rel="${rv.id}" type="button">${rv.sutraName} · ${shortChapter(rv)}</button>`;
-                })
-                .join("")}
-            </div>`
-          : ""
-      }
-
-      <button class="dd-deep-link" id="btnDdDeepStudy" type="button">
-        <span>解经</span>
-        ${CHEVRON_RIGHT}
-      </button>
-
-      <div class="dd-action-bar">
-        <button class="dd-act-btn ${isBookmarked ? "active" : ""}" id="ddActBookmark" type="button" aria-label="书签">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="${isBookmarked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.5"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-        </button>
-        <button class="dd-act-btn" id="ddActComment" type="button" aria-label="感悟">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        </button>
-        <button class="dd-act-btn" id="ddActShare" type="button" aria-label="日签">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        </button>
-        <button class="dd-act-btn ${isLiked ? "active" : ""}" id="ddActReadDone" type="button" aria-label="珍藏">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-        </button>
-      </div>
-    `;
-
-    $("#discoverDetailCard")
-      .querySelectorAll("[data-dd-rel]")
-      .forEach((pill) => {
-        pill.addEventListener("click", () => {
-          const rid = pill.dataset.ddRel;
-          if (!discoverQueue.includes(rid)) discoverQueue.push(rid);
-          discoverIdx = discoverQueue.indexOf(rid);
-          renderDiscoverCard();
-        });
-      });
-
-    $("#btnDdDeepStudy").addEventListener("click", () => openStudySheet(v.id, "menu"));
-    $("#ddActBookmark").addEventListener("click", () => {
-      toggleBookmark(v.id);
-      renderDiscoverCard();
-    });
-    $("#ddActComment").addEventListener("click", () => openCommentSheet(v.id));
-    $("#ddActShare").addEventListener("click", () => openSnapshotModal(v.id));
-    $("#ddActReadDone").addEventListener("click", () => {
-      toggleLike(v.id);
-      renderDiscoverCard();
-    });
-  }
-
-  // ==================== TAB 3: 修行 Plans ====================
-  function renderPlans() {
-    $("#todayReadCount").textContent = String(Math.min(state.readIds.length, getAllVerses().length));
-    $("#totalReadCount").textContent = String(state.readIds.length);
+    $("#todayReadCount").textContent = String(todayCount);
+    $("#totalReadCount").textContent = String(totalCount);
     $("#savedSummaryCount").textContent = String(state.likedIds.length);
 
     const activePlan = DATA.READING_PLANS.find((p) => p.id === state.activePlanId) || DATA.READING_PLANS[0];
-    const pct = Math.max(12, Math.round((activePlan.currentDay / activePlan.totalDays) * 100));
+    const planVerses = getPlanVerses(activePlan);
+    const doneCount = planVerses.filter((v) => state.readIds.includes(v.id)).length;
+    const pct = planVerses.length ? Math.round((doneCount / planVerses.length) * 100) : 0;
+    const nextUnread = planVerses.find((v) => !state.readIds.includes(v.id)) || planVerses[0];
 
     $("#activePlanCard").innerHTML = `
       <div class="ap-top">
@@ -1514,26 +1592,27 @@
         </div>
         <div class="ap-info">
           <h3>${activePlan.title}</h3>
-          <p>第 ${activePlan.currentDay}/${activePlan.totalDays} 天</p>
+          <p>已读 ${doneCount} / ${planVerses.length} 屏 · ${pct}%</p>
         </div>
       </div>
       <div class="ap-progress-track">
-        <div class="ap-progress-fill" style="width:${pct}%"></div>
+        <div class="ap-progress-fill" style="width:${Math.max(pct, doneCount > 0 ? 6 : 0)}%"></div>
       </div>
-      <button class="ap-cta" id="btnContinuePlan" type="button">继续静读</button>
+      <button class="ap-cta" id="btnContinuePlan" type="button">${doneCount >= planVerses.length ? "重新静读" : doneCount > 0 ? "继续静读" : "开始静读"}</button>
     `;
 
     $("#btnContinuePlan").addEventListener("click", () => {
       state.sutraMode = activePlan.sutra;
-      state.filterLikedOnly = false;
-      state.currentVerseId = activePlan.startVerseId;
+      state.currentVerseId = nextUnread ? nextUnread.id : planVerses[0].id;
       saveState();
       switchTab("feed");
       renderFeed();
     });
 
-    $("#plansList").innerHTML = DATA.READING_PLANS.map(
-      (p) => `
+    $("#plansList").innerHTML = DATA.READING_PLANS.map((p) => {
+      const pVerses = getPlanVerses(p);
+      const pDone = pVerses.filter((v) => state.readIds.includes(v.id)).length;
+      return `
       <button class="plan-card ${p.id === state.activePlanId ? "selected" : ""}" data-plan-id="${p.id}" type="button">
         ${p.badge ? `<span class="seal-badge">初入</span>` : ""}
         <div class="plan-card-icon">
@@ -1544,11 +1623,11 @@
         </div>
         <div>
           <strong>${p.title}</strong>
-          <span>${p.duration}</span>
+          <span>${pDone > 0 ? `已读 ${pDone}/${pVerses.length} 屏` : p.duration}</span>
         </div>
       </button>
-    `
-    ).join("");
+    `;
+    }).join("");
 
     $$("[data-plan-id]").forEach((card) => {
       card.addEventListener("click", () => {
@@ -1563,66 +1642,83 @@
 
   // ==================== TAB 4: 我的 Mine ====================
   function renderMine() {
-    $("#mineLikedNum").textContent = String(state.likedIds.length);
-    const noteIds = Array.from(new Set([...state.bookmarkedIds, ...Object.keys(state.customComments)]));
+    const validIds = new Set(getAllVerses().map((v) => v.id));
+    const likedIds = state.likedIds.filter((id) => validIds.has(id));
+    const noteIds = getNoteVerseIds();
+
+    $("#mineLikedNum").textContent = String(likedIds.length);
     $("#mineBookmarkedNum").textContent = String(noteIds.length);
 
     if (state.proUnlocked) {
       $("#mineProBadge").textContent = "一念 PRO · 已开启";
-      $("#mineProTitle").textContent = "梵文词源与异译对照";
+      $("#mineProTitle").textContent = "梵文词源 · 日签皮肤";
       $("#btnOpenPaywallFromMine").textContent = "详情";
     }
 
-    // 渲染自建经卷列表
     const customWrap = $("#mineCustomList");
     const customs = state.customSutras || [];
     if (customs.length === 0) {
       customWrap.innerHTML = `<div class="mine-empty" style="padding:18px 14px;">尚未上传自建经文</div>`;
     } else {
       customWrap.innerHTML = customs
-        .map(
-          (cs) => `
+        .map((cs) => {
+          const isConfirm = pendingDeleteCustomId === cs.id;
+          return `
           <div class="mine-custom-row">
             <button class="mine-custom-info" data-open-custom="${cs.id}" type="button">
               <strong>${escapeHtml(cs.title)}</strong>
               <span>${cs.author ? escapeHtml(cs.author) + " · " : ""}${cs.segments.length} 屏</span>
             </button>
-            <button class="mine-del-btn" data-del-custom="${cs.id}" type="button">删除</button>
+            <div class="mine-custom-actions">
+              <button class="mine-edit-btn" data-edit-custom="${cs.id}" type="button">编辑</button>
+              <button class="mine-del-btn ${isConfirm ? "confirm" : ""}" data-del-custom="${cs.id}" type="button">${isConfirm ? "确认删除" : "删除"}</button>
+            </div>
           </div>
-        `
-        )
+        `;
+        })
         .join("");
 
       customWrap.querySelectorAll("[data-open-custom]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const cid = btn.dataset.openCustom;
           state.sutraMode = cid;
-          state.filterLikedOnly = false;
-          state.currentVerseId = `${cid}-1`;
+          const savedVid = state.lastVerseBySutra && state.lastVerseBySutra[cid];
+          state.currentVerseId = savedVid || `${cid}-1`;
           saveState();
           switchTab("feed");
           renderFeed();
         });
       });
 
+      customWrap.querySelectorAll("[data-edit-custom]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          pendingDeleteCustomId = null;
+          openUploadModal(btn.dataset.editCustom);
+        });
+      });
+
       customWrap.querySelectorAll("[data-del-custom]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const cid = btn.dataset.delCustom;
-          const prefix = `${cid}-`;
-          state.customSutras = state.customSutras.filter((c) => c.id !== cid);
-          state.likedIds = state.likedIds.filter((id) => !id.startsWith(prefix));
-          state.bookmarkedIds = state.bookmarkedIds.filter((id) => !id.startsWith(prefix));
-          state.readIds = state.readIds.filter((id) => !id.startsWith(prefix));
-          Object.keys(state.customComments || {}).forEach((k) => {
-            if (k.startsWith(prefix)) delete state.customComments[k];
-          });
-          Object.keys(state.customVerseNotes || {}).forEach((k) => {
-            if (k.startsWith(prefix)) delete state.customVerseNotes[k];
-          });
-          if (state.filterLikedOnly && state.likedIds.length === 0) {
-            state.filterLikedOnly = false;
+          if (pendingDeleteCustomId !== cid) {
+            pendingDeleteCustomId = cid;
+            clearTimeout(pendingDeleteTimer);
+            pendingDeleteTimer = setTimeout(() => {
+              pendingDeleteCustomId = null;
+              if (state.activeTab === "mine") renderMine();
+            }, 3000);
+            renderMine();
+            return;
           }
-          if (state.sutraMode === cid || state.currentVerseId.startsWith(prefix)) {
+
+          pendingDeleteCustomId = null;
+          clearTimeout(pendingDeleteTimer);
+          state.customSutras = state.customSutras.filter((c) => c.id !== cid);
+          purgeStaleCustomIds(cid, 0);
+          if (state.sutraMode === "liked" && state.likedIds.length === 0) {
+            state.sutraMode = "xinjing";
+          }
+          if (state.sutraMode === cid || state.currentVerseId.startsWith(`${cid}-`)) {
             state.sutraMode = "xinjing";
             state.currentVerseId = "xj-1";
           }
@@ -1638,23 +1734,24 @@
       b.classList.toggle("active", b.dataset.mineTab === state.mineSubTab);
     });
 
-    const targetIds = state.mineSubTab === "liked" ? state.likedIds : noteIds;
+    const targetIds = state.mineSubTab === "liked" ? likedIds : noteIds;
     const listEl = $("#mineList");
 
     if (targetIds.length === 0) {
       listEl.innerHTML =
         state.mineSubTab === "liked"
           ? `<div class="mine-empty">暂无珍藏经句</div>`
-          : `<div class="mine-empty">暂无书签或感悟</div>`;
+          : `<div class="mine-empty">暂无感悟或批注</div>`;
       return;
     }
 
     listEl.innerHTML = targetIds
       .map((id) => {
         const v = getVerseById(id);
-        const myNotes = state.customComments[id] || [];
-        const noteHtml =
-          myNotes.length > 0 ? `<div class="mv-note">${escapeHtml(myNotes[0].text)}</div>` : "";
+        const myComments = state.customComments[id] || [];
+        const myCustomNote = (state.customVerseNotes && state.customVerseNotes[id]) || "";
+        const noteText = myComments.length > 0 ? myComments[0].text : myCustomNote;
+        const noteHtml = noteText ? `<div class="mv-note">${escapeHtml(noteText)}</div>` : "";
         return `
           <button class="mine-verse-card" data-mine-jump="${v.id}" type="button">
             <div class="mv-meta"><span>${escapeHtml(v.sutraName)} · ${escapeHtml(shortChapter(v))}</span>${CHEVRON_RIGHT}</div>
@@ -1674,6 +1771,9 @@
 
   // ==================== Tab 切换 ====================
   function switchTab(tabName) {
+    if (tabName !== "feed" && autoScrollTimer) {
+      stopAutoScroll(true);
+    }
     state.activeTab = tabName;
     saveState();
 
@@ -1717,27 +1817,26 @@
       card.addEventListener("click", () => finishOnboarding(card.dataset.intent));
     });
 
+    // 随缘跳句：默认在当前经流内随机，不劫持所选经卷，支持一键返回上句
     $("#btnRandomVerse").addEventListener("click", () => {
-      const all = getAllVerses();
-      const candidates = all.filter((v) => v.id !== state.currentVerseId);
+      const prevId = state.currentVerseId;
+      const list = getFeedList();
+      const pool = list.length > 1 ? list : getAllVerses();
+      const candidates = pool.filter((v) => v.id !== prevId);
+      if (candidates.length === 0) return;
       const picked = candidates[Math.floor(Math.random() * candidates.length)];
-      scrollToVerseId(picked.id, true);
-      showToast(picked.sutraName);
-    });
-
-    $("#btnFilterLiked").addEventListener("click", () => {
-      if (!state.filterLikedOnly && state.likedIds.length === 0) {
-        showToast("暂无珍藏");
-        return;
+      const pickedIdx = list.findIndex((v) => v.id === picked.id);
+      if (pickedIdx >= 0) {
+        scrollToVerseIndex(pickedIdx, true);
+        showToast(`随缘 · 第 ${pickedIdx + 1} 屏`, "返回", () => scrollToVerseId(prevId, true));
+      } else {
+        scrollToVerseId(picked.id, true);
+        showToast(`随缘 · ${picked.sutraName}`, "返回", () => scrollToVerseId(prevId, true));
       }
-      state.filterLikedOnly = !state.filterLikedOnly;
-      saveState();
-      renderFeed();
-      showToast(state.filterLikedOnly ? "仅看珍藏" : "全部经流");
     });
 
+    $("#btnAutoScroll").addEventListener("click", toggleAutoScroll);
     $("#btnThemeToggle").addEventListener("click", toggleTheme);
-    $("#btnTopBookmark").addEventListener("click", () => toggleBookmark(state.currentVerseId));
     $("#btnSutraPicker").addEventListener("click", openSutraSheet);
     $("#autoscrollPill").addEventListener("click", toggleAutoScroll);
 
@@ -1745,7 +1844,7 @@
     $("#actComment").addEventListener("click", () => openCommentSheet(state.currentVerseId));
     $("#actShare").addEventListener("click", () => openSnapshotModal(state.currentVerseId));
 
-    // Discover 折叠搜索、心境策展与经卷索引联动
+    // Discover 折叠搜索与随缘经流
     const searchWrap = $("#discoverSearchWrap");
     const searchInput = $("#discoverSearch");
     $("#btnToggleDiscoverSearch").addEventListener("click", () => {
@@ -1767,27 +1866,17 @@
       handleDiscoverSearch("");
     });
     $("#btnStartDiscoverCards").addEventListener("click", () => {
-      const shuffled = [...getAllVerses().map((v) => v.id)].sort(() => Math.random() - 0.5);
-      openDiscoverCards(shuffled, 0);
-    });
-    $("#btnOpenUploadFromDiscover").addEventListener("click", openUploadModal);
-
-    $("#btnCloseDiscoverCard").addEventListener("click", closeDiscoverCard);
-    $("#btnPrevDiscoverCard").addEventListener("click", () => {
-      if (discoverIdx > 0) {
-        discoverIdx -= 1;
-        renderDiscoverCard();
-      }
-    });
-    $("#btnNextDiscoverCard").addEventListener("click", () => {
-      if (discoverIdx < discoverQueue.length - 1) {
-        discoverIdx += 1;
-        renderDiscoverCard();
-      }
+      shuffleVerseIds = [...getAllVerses().map((v) => v.id)].sort(() => Math.random() - 0.5);
+      state.sutraMode = "shuffle";
+      state.currentVerseId = shuffleVerseIds[0];
+      saveState();
+      switchTab("feed");
+      renderFeed();
+      showToast("随缘一读");
     });
 
-    // 上传经文 Modal
-    $("#btnOpenUploadFromMine").addEventListener("click", openUploadModal);
+    // 上传 / 编辑经文 Modal
+    $("#btnOpenUploadFromMine").addEventListener("click", () => openUploadModal());
     $("#btnCloseUploadModal").addEventListener("click", closeUploadModal);
     $("#btnSaveUpload").addEventListener("click", saveUploadedSutra);
     $("#uploadTextArea").addEventListener("input", updateUploadPreview);
@@ -1838,7 +1927,6 @@
       saveState();
       initOnboarding();
     });
-    $("#btnMineToggleTheme").addEventListener("click", toggleTheme);
 
     // Sheets / Modals 统一遮罩关闭与键盘守卫
     const overlayBackdrops = [
@@ -1865,19 +1953,12 @@
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         const openItem = overlayBackdrops.find(({ id }) => !$(id).classList.contains("hidden"));
-        if (openItem) {
-          openItem.close();
-          return;
-        }
-        if (!$("#discoverCardPage").classList.contains("hidden")) {
-          closeDiscoverCard();
-        }
+        if (openItem) openItem.close();
         return;
       }
 
       const anyOverlayOpen =
         !$("#onboardingOverlay").classList.contains("hidden") ||
-        !$("#discoverCardPage").classList.contains("hidden") ||
         overlayBackdrops.some(({ id }) => !$(id).classList.contains("hidden"));
       if (state.activeTab !== "feed" || anyOverlayOpen) return;
 
@@ -1897,22 +1978,24 @@
     });
     $("#deskToggleTheme").addEventListener("click", toggleTheme);
     $("#deskSwitchSutra").addEventListener("click", () => {
-      const metas = getAllSutrasMeta();
-      const idx = metas.findIndex((m) => m.id === state.sutraMode);
-      const next = metas[(idx + 1) % metas.length];
+      const cycle = [...getAllSutrasMeta(), { id: "mixed", label: "全部合流" }];
+      const idx = cycle.findIndex((m) => m.id === state.sutraMode);
+      const next = cycle[(idx + 1) % cycle.length];
       state.sutraMode = next.id;
-      state.filterLikedOnly = false;
       const list = getFeedList();
-      state.currentVerseId = list[0].id;
+      const savedVid = state.lastVerseBySutra && state.lastVerseBySutra[next.id];
+      state.currentVerseId = list.some((v) => v.id === savedVid) ? savedVid : list[0].id;
       saveState();
       switchTab("feed");
       renderFeed();
       showToast(next.label);
     });
-    $("#deskOpenUpload").addEventListener("click", openUploadModal);
+    $("#deskOpenUpload").addEventListener("click", () => openUploadModal());
     $("#deskOpenPaywall").addEventListener("click", () => openPaywallModal());
   }
 
+  syncClock();
+  setInterval(syncClock, 30000);
   updatePhoneScale();
   applyTheme();
   initOnboarding();

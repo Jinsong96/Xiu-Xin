@@ -1438,53 +1438,45 @@ window.DHARMA_DATA = {
   READING_PLANS: [
     {
       id: "plan-xinjing",
-      title: "7 天读懂《心经》",
+      title: "《心经》精读",
       badge: "START HERE",
-      duration: "7 天 · 每日约 3 分钟",
-      sutra: "xinjing",
-      totalDays: 7,
-      currentDay: 1,
-      startVerseId: "xj-1"
+      duration: "10 屏 · 每日约 3 分钟",
+      sutra: "xinjing"
     },
     {
       id: "plan-jingang",
-      title: "14 天《金刚经》破执",
+      title: "《金刚经》破执",
       badge: "START HERE",
-      duration: "14 天 · 每日约 4 分钟",
-      sutra: "jingang",
-      totalDays: 14,
-      currentDay: 1,
-      startVerseId: "jg-1"
+      duration: "20 屏 · 每日约 5 分钟",
+      sutra: "jingang"
     },
     {
       id: "plan-dizang",
-      title: "9 天《地藏经》护念",
-      badge: "START HERE",
-      duration: "9 天 · 每日约 3 分钟",
-      sutra: "dizang",
-      totalDays: 9,
-      currentDay: 1,
-      startVerseId: "dz-1"
+      title: "《地藏经》护念",
+      badge: "",
+      duration: "16 屏 · 每日约 4 分钟",
+      sutra: "dizang"
     },
     {
       id: "plan-yaoshi",
-      title: "7 天《药师经》安康",
-      badge: "START HERE",
-      duration: "7 天 · 每日约 3 分钟",
-      sutra: "yaoshi",
-      totalDays: 7,
-      currentDay: 1,
-      startVerseId: "ys-2"
+      title: "《药师经》安康",
+      badge: "",
+      duration: "16 屏 · 每日约 4 分钟",
+      sutra: "yaoshi"
+    },
+    {
+      id: "plan-daoxin",
+      title: "《道心与道场》炼心",
+      badge: "",
+      duration: "12 屏 · 红尘静读",
+      sutra: "daoxin"
     },
     {
       id: "plan-sleep",
-      title: "睡前 3 分钟止语静心",
+      title: "睡前止语静心",
       badge: "",
-      duration: "21 天 · 睡前随时读",
-      sutra: "mixed",
-      totalDays: 21,
-      currentDay: 2,
-      startVerseId: "xj-7"
+      duration: "全部合流 · 随时翻阅",
+      sutra: "mixed"
     }
   ]
 };

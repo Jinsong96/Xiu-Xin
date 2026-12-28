@@ -989,6 +989,19 @@
     ]
   };
 
+  // 按原典品序统一《金刚经》《地藏经》《药师经》在 VERSES 中的顺序，与全经上下文保持完全一致
+  ["jingang", "dizang", "yaoshi"].forEach((sutraKey) => {
+    const order = DATA.FULL_SUTRAS[sutraKey].segments.map((s) => s.id);
+    const byId = new Map(DATA.VERSES.filter((v) => v.sutra === sutraKey).map((v) => [v.id, v]));
+    const ordered = order.map((id) => byId.get(id)).filter(Boolean);
+    let cursor = 0;
+    for (let i = 0; i < DATA.VERSES.length; i++) {
+      if (DATA.VERSES[i].sutra === sutraKey) {
+        DATA.VERSES[i] = ordered[cursor++];
+      }
+    }
+  });
+
   // 上传示例文本（《六祖坛经》精要）
   DATA.SAMPLE_UPLOAD_TEXT = {
     title: "六祖坛经",
