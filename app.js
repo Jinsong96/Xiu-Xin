@@ -16,8 +16,10 @@
     { id: "dizang", label: "地藏经", fullTitle: "地藏菩萨本愿经", subtitle: "唐 · 实叉难陀译" },
     { id: "yaoshi", label: "药师经", fullTitle: "药师琉璃光如来本愿功德经", subtitle: "唐 · 玄奘译" },
     { id: "sirui", label: "思睿教导", fullTitle: "思睿老师教导", subtitle: "思睿老师 · 修行与处世" },
-    { id: "daoxin", label: "道心与道场", fullTitle: "道心与道场", subtitle: "睿思斋 · 道心与红尘炼心" }
+    { id: "daoxin", label: "道心与道场", fullTitle: "道心与道场", subtitle: "睿思斋 · 道心与红尘炼心" },
+    { id: "jianxing33", label: "践行三十三", fullTitle: "践行会议三十三", subtitle: "人然老师 · 思睿老师开示" }
   ];
+  const MODERN_SUTRA_IDS = new Set(["sirui", "daoxin", "jianxing33"]);
 
   function getTodayKey() {
     const d = new Date();
@@ -94,7 +96,7 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const escapeHtml = (str) => String(str ?? "").replace(/[&<>"']/g, (ch) => ESC_MAP[ch]);
-  const isModernTeaching = (v) => v.sutra === "sirui" || v.sutra === "daoxin";
+  const isModernTeaching = (v) => MODERN_SUTRA_IDS.has(v.sutra);
 
   function syncClock() {
     const el = $("#statusTime");
@@ -1329,7 +1331,8 @@
 
   function renderPaywallModal(customReason) {
     const inner = $("#paywallInner");
-    const reasonText = customReason || "六部内置经典开示与自建经文竖滑阅读、白话释义与笔记永久免费。";
+    const builtInTotal = BUILTIN_SUTRA_DEFS.length;
+    const reasonText = customReason || `${builtInTotal} 部内置经典开示与自建经文竖滑阅读、白话释义与笔记永久免费。`;
 
     inner.innerHTML = `
       <span class="pw-badge">一念 PRO</span>
@@ -1337,7 +1340,7 @@
       <p class="pw-sub">${escapeHtml(reasonText)}</p>
 
       <div class="pw-compare">
-        <div class="pw-row"><span>六部经典开示及自建经文竖滑阅读</span><strong>免费</strong></div>
+        <div class="pw-row"><span>${builtInTotal} 部经典开示及自建经文竖滑阅读</span><strong>免费</strong></div>
         <div class="pw-row"><span>白话释义 · 深解义理 · 笔记珍藏</span><strong>免费</strong></div>
         <div class="pw-row"><span>梵文原典词根拆解（含 3 次试用）</span><strong style="color:var(--bronze);">Pro</strong></div>
         <div class="pw-row"><span>竹青 / 朱砂 禅意日签皮肤</span><strong style="color:var(--bronze);">Pro</strong></div>

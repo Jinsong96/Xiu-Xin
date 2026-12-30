@@ -1472,6 +1472,13 @@ window.DHARMA_DATA = {
       sutra: "daoxin"
     },
     {
+      id: "plan-jianxing33",
+      title: "《践行会议三十三》实修",
+      badge: "",
+      duration: "18 屏 · 师门开示",
+      sutra: "jianxing33"
+    },
+    {
       id: "plan-sleep",
       title: "睡前止语静心",
       badge: "",
